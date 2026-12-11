@@ -209,37 +209,143 @@ h2 {
 
   .hint-container {
     border: none;
+    position: relative;
+    isolation: isolate;
+
     &.paid-version {
-      position: relative;
-      isolation: isolate;
+      box-shadow:
+        inset 0 0 0 1px rgb(7 195 242 / 35%),
+        0 8px 24px rgb(7 195 242 / 6%);
+      transition: box-shadow 180ms ease;
+
+      &:hover,
+      &:focus-within {
+        box-shadow:
+          inset 0 0 0 1px rgb(7 195 242 / 60%),
+          0 8px 24px rgb(7 195 242 / 12%);
+      }
+    }
+
+    &.info {
+      --compare-scan-glow: rgb(7 195 242 / 7%);
+      --compare-scan-line: rgb(7 195 242 / 30%);
+    }
+
+    &.tip {
+      --compare-scan-glow: rgb(33 215 137 / 7%);
+      --compare-scan-line: rgb(33 215 137 / 30%);
+
+      .compare-scan::after {
+        animation-delay: 0.42s;
+      }
     }
 
     &.info .compare-title {
-      background: #087cfa;
+      --compare-title-accent: rgb(8 124 250 / 55%);
+      --compare-icon-bg: rgb(8 124 250 / 14%);
     }
 
     &.tip .compare-title {
-      background: #21d789;
+      --compare-title-accent: rgb(33 215 137 / 55%);
+      --compare-icon-bg: rgb(33 215 137 / 14%);
+      --compare-icon-color: #087f58;
+    }
+  }
+
+  .compare-scan {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+
+    &::after {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 42%;
+      content: "";
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        var(--compare-scan-glow) 70%,
+        var(--compare-scan-line) 98%,
+        transparent
+      );
+      transform: translateY(-110%);
+      animation: compare-card-scan 7.5s cubic-bezier(0.45, 0, 0.2, 1) infinite;
     }
   }
 
   .compare-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     font-size: 22px;
-    border-radius: 0.2rem;
-    font-weight: 900;
-    color: var(--vp-c-black);
+    font-weight: 700;
+    color: var(--vp-c-text);
     margin: 1rem 0;
-    padding: 0.5rem;
+    padding: 0 0 0.9rem;
+    border-bottom: 2px solid var(--compare-title-accent);
 
     .icon {
-      margin: 0 0.25em;
+      flex: none;
+      margin: 0;
+      padding: 0.35rem;
+      border-radius: 0.5rem;
+      color: var(--compare-icon-color, inherit);
+      background: var(--compare-icon-bg);
     }
+  }
+
+  .compare-includes {
+    margin-top: 1rem;
+    color: #096c9d;
+    font-weight: 700;
   }
 
   ul {
     list-style: none;
     padding: 0;
+
+    li a + a {
+      margin-inline-start: 0.6em;
+    }
   }
+}
+
+@keyframes compare-card-scan {
+  0% {
+    transform: translateY(-110%);
+  }
+
+  40%,
+  100% {
+    transform: translateY(240%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-wrapper .hint-container.paid-version {
+    transition: none;
+  }
+
+  .compare-wrapper .compare-scan::after {
+    display: none;
+    animation: none;
+  }
+}
+
+[data-theme="dark"] .compare-wrapper .compare-title {
+  color: #e8f1ef;
+}
+
+[data-theme="dark"] .compare-wrapper .compare-includes {
+  color: #8bd8ef;
+}
+
+[data-theme="dark"] .compare-wrapper .hint-container.tip .compare-title {
+  --compare-icon-color: #63dbac;
 }
 
 .advantage-more {
