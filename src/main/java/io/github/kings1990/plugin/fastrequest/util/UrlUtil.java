@@ -28,13 +28,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class UrlUtil {
+    private static final Pattern PATH_PARAM_PATTERN = Pattern.compile("\\{([^}]*)}");
     public static List<String> paramPathParam(String url) {
         List<String> result = new ArrayList<>();
         if(StringUtils.isBlank(url)){
             return result;
         }
-        Pattern p = Pattern.compile("\\{([^}]*)}");
-        Matcher m = p.matcher(url);
+        Matcher m = PATH_PARAM_PATTERN.matcher(url);
         while (m.find()) {
             result.add(m.group(1));
         }
