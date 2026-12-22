@@ -2115,7 +2115,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 list.addAll(childObject);
             } else if (TypeUtil.Type.Array.name().equals(type)) {
                 ArrayList childList = (ArrayList) value.getValue();
-                if (list.size() == 0) {
+                if (childList == null || childList.isEmpty()) {
                     continue;
                 }
                 convertArrayToParamKeyValueList(prefixKey + key, childList, list);
@@ -2132,7 +2132,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
             if (o instanceof ParamKeyValue) {
                 //非对象进入
                 ParamKeyValue paramKeyValue = (ParamKeyValue) o;
-                paramKeyValue.setKey(key + "[0]");
+                paramKeyValue.setKey(arrayKey);
                 list.add(paramKeyValue);
             } else {
                 KV<String, ParamKeyValue> kv = (KV<String, ParamKeyValue>) o;
