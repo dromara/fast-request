@@ -57,7 +57,7 @@ head:
  <HomeAdvantage title="Advantage" :src="$withBase('/html/showsideNew_en.html')" :height="550" lang="en" />
 
  <div style="margin-top: 20px"></div>
- <a class="advantage-more" href="en/guide/features/">More features</a>
+ <a class="advantage-more" href="/en/guide/features/">More features</a>
 </div>
 
 ## 🥇 Features

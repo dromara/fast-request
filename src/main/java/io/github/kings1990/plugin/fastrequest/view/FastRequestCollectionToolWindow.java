@@ -20,7 +20,6 @@
 package io.github.kings1990.plugin.fastrequest.view;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.google.common.collect.ImmutableMap;
 import com.intellij.icons.AllIcons;
@@ -100,14 +99,15 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
+    private static final DateTimeFormatter ID_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
 
     private Project myProject;
     private JPanel panel;
@@ -246,7 +246,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
         } else {
             CollectionCustomNode node = new CollectionCustomNode("0", "Root", 1);
             convertToNode(node, rootDetail.getChildList());
-            filterNode(node, query, rule);
+            filterNode(node, query.toLowerCase(), rule);
             ((DefaultTreeModel) collectionTable.getTableModel()).setRoot(node);
             SwingUtil.expandAll(collectionTable.getTree(), new TreePath(node), true);
         }
@@ -285,7 +285,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
             checkRule(rule);
             CollectionCustomNode node = new CollectionCustomNode("0", "Root", 1);
             convertToNode(node, rootDetail.getChildList());
-            filterNode(node, query, rule);
+            filterNode(node, query.toLowerCase(), rule);
             ((DefaultTreeModel) collectionTable.getTableModel()).setRoot(node);
             SwingUtil.expandAll(collectionTable.getTree(), new TreePath(node), true);
         }
@@ -338,7 +338,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                 if (rule.isBlank() || (targetText.isBlank() && methodTypeSearchFlag)) {
                     targetText = node.getSearchText();
                 }
-                if (!targetText.toLowerCase().contains(search.toLowerCase())) {
+                if (!targetText.toLowerCase().contains(search)) {
                     node.removeFromParent();
                     return true;
                 } else {
@@ -401,7 +401,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
         toolbarDecorator.setAddActionName("Add Group").setAddAction(e -> {
             int selectedRow = collectionTable.getSelectedRow();
             CollectionCustomNode root = (CollectionCustomNode) ((ListTreeTableModelOnColumns) collectionTable.getTableModel()).getRowValue(0);
-            String id = new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date());
+            String id = ID_TIME_FORMATTER.format(LocalDateTime.now());
             CollectionCustomNode addNode = null;
             CollectionConfiguration.CollectionDetail detail = null;
             if (selectedRow == -1 || selectedRow == 0) {
@@ -468,7 +468,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                 ListAndSelectModule dialog = new ListAndSelectModule(myProject, existList);
                 if (dialog.showAndGet()) {
                     String moduleName = dialog.getValue();
-                    String id = new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date());
+                    String id = ID_TIME_FORMATTER.format(LocalDateTime.now());
                     CollectionCustomNode addNode = new CollectionCustomNode(id, moduleName, 1);
                     CollectionConfiguration.CollectionDetail detail = new CollectionConfiguration.CollectionDetail(id, moduleName, 1);
                     root.insert(addNode, 1);
@@ -522,12 +522,8 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                 }
                 FastRequestConfiguration config = FastRequestComponent.getInstance().getState();
                 assert config != null;
-                List<DataMapping> globalHeaderList = config.getGlobalHeaderList();
-                List<DataMapping> globalHeaderListNew = JSONArray.parseArray(JSON.toJSONString(globalHeaderList), DataMapping.class);
-                globalHeaderListNew.removeIf(q->headerParamsKeyValueList.stream().anyMatch(p->p.getType().equals(q.getType())));
-                headerParamsKeyValueList.addAll(globalHeaderListNew);
-
-                PostmanCollection postmanCollection = PostmanExportUtil.getPostmanCollection(headerParamsKeyValueList,rootDetail,myProject.getName());
+                PostmanCollection postmanCollection = PostmanExportUtil.getPostmanCollection(
+                        headerParamsKeyValueList, config.getGlobalHeaderList(), rootDetail, myProject.getName());
                 ExporterToTextFile exporterToTextFile = new ExporterToTextFile(){
 
                     @Override

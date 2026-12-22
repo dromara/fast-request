@@ -24,6 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class TypeUtil {
+    private static final Pattern NUMERIC_PATTERN = Pattern.compile("-?[0-9]+(\\.[0-9]+)?");
     public static String calcType(String dataMappingType) {
         switch (dataMappingType) {
             case "byte":
@@ -91,7 +92,7 @@ public class TypeUtil {
 
     public static boolean isNumeric(String str) {
         // 该正则表达式可以匹配所有的数字 包括负数
-        Pattern pattern = Pattern.compile("-?[0-9]+(\\.[0-9]+)?");
+        Pattern pattern = NUMERIC_PATTERN;
         String bigStr;
         try {
             bigStr = new BigDecimal(str).toString();

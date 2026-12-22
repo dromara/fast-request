@@ -35,8 +35,7 @@ import io.github.kings1990.plugin.fastrequest.model.FastRequestConfiguration;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 
 import java.math.BigDecimal;
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 import java.time.*;
 import java.util.*;
 
@@ -47,7 +46,7 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
     private static String randomStringStrategy;
     private static String randomStringDelimiter;
     private static final String pattern = "yyyy-MM-dd HH:mm:ss";
-    private static final DateFormat df = new SimpleDateFormat(pattern);
+    private static final DateTimeFormatter df = DateTimeFormatter.ofPattern(pattern);
     public static Tree<String> root = new Tree<>();
     public static Map<String, Integer> parseCount = new HashMap<>();
     public static Map<String, Integer> parseListEntityCount = new HashMap<>();
@@ -116,8 +115,8 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
     }
 
     public static KV getFields(PsiClass psiClass) {
-        normalTypes.put("java.util.Date", df.format(new Date()));
-        normalTypes.put("java.sql.Date", df.format(new Date()));
+        normalTypes.put("java.util.Date", df.format(LocalDateTime.now()));
+        normalTypes.put("java.sql.Date", df.format(LocalDateTime.now()));
         normalTypes.put("java.sql.Timestamp", System.currentTimeMillis());
         normalTypes.put("java.time.LocalDate", LocalDate.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
         normalTypes.put("java.time.LocalTime", LocalTime.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
@@ -199,8 +198,8 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
                                 list.add(paramKeyValue);
                             } else {
                                 Object v = normalTypes.get(deepTypeName);
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.Type.Array.name(), comment);
-                                kv.set(name, paramKeyValue);
+                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.calcTypeByValue(v), comment);
+                                list.add(paramKeyValue);
                             }
                         } else if ("org.springframework.web.multipart.MultipartFile".equals(deepTypeName)) {
                             ParamKeyValue paramKeyValue = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);

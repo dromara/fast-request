@@ -33,7 +33,7 @@ Because developing version is still in development, the documentation of develop
 
 - <Badge text="Fixed Run Method generic parameter conversion" type="danger"/>
 
-## 2024.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
+## 2026.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
 
 - <Badge text="Search Everywhere: full URLs and path parameters" type="info"/>
 - <Badge text="Run Method cursor restoration" type="info"/>
@@ -458,9 +458,9 @@ Because developing version is still in development, the documentation of develop
 - <Badge text="Add twitter in doc action group" type="tip"/>
 - <Badge text="Post script not execute when response is success but code for example is 401" type="danger"/>
 
-## v2022.2.4.1 <Badge text="收费" type="tip"/>
+## v2022.2.4.1 <Badge text="Free trial" type="tip"/>
 
-- <Badge text="Fix the small screen EUAL agreement cannot display the agree button" type="danger"/>
+- <Badge text="Fix the small screen EULA agreement cannot display the agree button" type="danger"/>
 
 ## v2022.2.4 <Badge text="Free trial" type="tip"/>
 

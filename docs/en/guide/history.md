@@ -31,7 +31,7 @@ Fixed incorrect generic parameter type conversion in Run Method, including proxy
 
 :::
 
-## 2024.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
+## 2026.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
 
 - <Badge text="Search Everywhere: full URLs and path parameters" type="info"/>
 - <Badge text="Run Method cursor restoration" type="info"/>
@@ -815,12 +815,12 @@ the values in the JSON without changing its structure.
 
 1. The variable `moduleHeader` in the pre-script and post-script is changed to `apiHeader`.
 2. The scope of the Header tab in the main interface has been changed to only face the API level.
-   That is, each API can have different Headers. If you need a public Header, please go to [Project Level Header](/guide/features/projectValueConfig.md) setting.
+   That is, each API can have different Headers. If you need a public Header, please go to [Project Level Header](/en/guide/features/projectValueConfig.md) setting.
 
 :::
 
 ::: hint cURL import Optimization <Badge vertical="top" text="Optimization" type="info"/>
-在去除域名后，如果 Url 与项目中方法的 Url 一致则自动绑定。
+After removing the domain, the URL is automatically bound if it matches a method URL in the project.
 :::
 
 ## 2024.1.3 <Badge text="Free trial" type="tip"/> <Badge text="2024-03-04" color="SandyBrown"/>
@@ -1232,7 +1232,7 @@ Automatically identify or add a default domain,---->[More detail](./features/aut
 - <Badge text="Random generate url from array url" type="danger"/>
 - <Badge text="Comment can not be generate in Kotlin" type="danger"/>
 
-[FAQ:API data lost after install 2023.1.3](./faq.md#s-apis-lost)
+[FAQ:API data lost after install 2023.1.3](./faq.md#s-apis-data-lost)
 
 ::: hint OpenAI API Optimising fields support <Badge vertical="top" text="New feature" type="tip"/>
 ![ai](/img/2023.1.3/ai.gif)
@@ -1541,7 +1541,7 @@ If you have a Twitter account, please follow me, thank you
 
 ## v2022.2.4.1 <Badge text="Free trial" type="tip"/>
 
-- <Badge text="Fix the small screen EUAL agreement cannot display the agree button" type="danger"/>
+- <Badge text="Fix the small screen EULA agreement cannot display the agree button" type="danger"/>
 
 ## v2022.2.4 <Badge text="Free trial" type="tip"/>
 

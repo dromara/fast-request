@@ -31,7 +31,7 @@ important: <Badge text="重要功能" type="important"/> <span>&nbsp;&nbsp;&nbsp
 
 - <Badge text="修复 Run Method 泛型参数转换" type="danger"/>
 
-## 2024.1.4.1 <Badge text="免费试用" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
+## 2026.1.4.1 <Badge text="免费试用" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
 
 - <Badge text="Search Everywhere 支持完整 URL 和路径参数搜索" type="info"/>
 - <Badge text="Run Method 光标恢复" type="info"/>
@@ -456,7 +456,7 @@ important: <Badge text="重要功能" type="important"/> <span>&nbsp;&nbsp;&nbsp
 
 ## v2022.2.4.1 <Badge text="免费试用" type="tip"/>
 
-- <Badge text="修复小屏EUAL协议无法显示同意按钮" type="danger"/>
+- <Badge text="修复小屏EULA协议无法显示同意按钮" type="danger"/>
 
 ## v2022.2.4 <Badge text="免费试用" type="tip"/>
 

@@ -28,4 +28,16 @@ import java.util.List;
 public abstract class AbstractParamParse {
 
     abstract LinkedHashMap<String, Object> parseParam(FastRequestConfiguration config, List<ParamNameType> paramNameTypeList);
+
+    /**
+     * 提取集合类型的泛型元素类型，原始集合类型（未声明泛型）按 String 元素处理。
+     */
+    protected static String getCollectionElementType(String type) {
+        int start = type.indexOf('<');
+        int end = type.lastIndexOf('>');
+        if (start >= 0 && end > start) {
+            return type.substring(start + 1, end);
+        }
+        return "java.lang.String";
+    }
 }

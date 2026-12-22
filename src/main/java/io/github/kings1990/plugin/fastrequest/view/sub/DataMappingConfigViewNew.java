@@ -55,6 +55,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class DataMappingConfigViewNew extends AbstractConfigurableView {
+    private static final Pattern CHAR_PATTERN = Pattern.compile("[\u0000-\uFFFF]");
     private static final Logger LOGGER = Logger.getInstance(DataMappingConfigViewNew.class);
     private JPanel defaultDataMappingPanel;
     private JPanel customDataMappingPanel;
@@ -379,8 +380,7 @@ public class DataMappingConfigViewNew extends AbstractConfigurableView {
                             break;
                         case 8:
                         case 9:
-                            String rex = "[\u0000-\uFFFF]";
-                            Pattern compile = Pattern.compile(rex);
+                            Pattern compile = CHAR_PATTERN;
                             Matcher matcher = compile.matcher(v);
                             if (!matcher.matches()) {
                                 throw new Exception("value error");

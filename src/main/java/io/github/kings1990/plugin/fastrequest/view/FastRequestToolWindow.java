@@ -21,7 +21,6 @@ package io.github.kings1990.plugin.fastrequest.view;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.net.url.UrlQuery;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
@@ -113,7 +112,8 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.*;
 import java.util.concurrent.Future;
@@ -129,6 +129,7 @@ import java.util.stream.Collectors;
  * @see SimpleToolWindowPanel
  */
 public class FastRequestToolWindow extends SimpleToolWindowPanel {
+    private static final DateTimeFormatter ID_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
     private static final Logger LOGGER = Logger.getInstance(FastRequestToolWindow.class);
     public static final int JSON_TABLE_COLUMN_NAME_WIDTH = 200;
     public static final int JSON_TABLE_COLUMN_TYPE_WIDTH = 80;
@@ -544,25 +545,9 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         //动态更新text中的内容
         urlEncodedTabbedPane.addChangeListener(changeEvent -> {
             if (urlEncodedTabbedPane.getSelectedIndex() == 0) {
-                String paramStr = conventDataToString(urlEncodedKeyValueList);
-                String currentUrlParamText = urlEncodedTextArea.getText();
-                if (!paramStr.equals(currentUrlParamText)) {
-                    List<ParamKeyValue> currentUrlParamsKeyValueList = new ArrayList<>();
-                    if (StringUtils.isNoneBlank(currentUrlParamText)) {
-                        String[] split = currentUrlParamText.split("&");
-                        if (split.length > 0) {
-                            for (String s : split) {
-                                String[] kvArray = s.split("=");
-                                if (kvArray.length <= 2) {
-                                    String value = kvArray.length < 2 ? "" : kvArray[1].replace("\n", "");
-                                    ParamKeyValue paramKeyValue = new ParamKeyValue(kvArray[0], value, 2, TypeUtil.calcTypeByStringValue(value));
-                                    currentUrlParamsKeyValueList.add(paramKeyValue);
-                                }
-                            }
-                        }
-                    }
-                    urlEncodedKeyValueList = currentUrlParamsKeyValueList;
-                    //refreshTable(urlEncodedTable);
+                List<ParamKeyValue> edited = UrlUtil.applyParamText(urlEncodedTextArea.getText(), urlEncodedKeyValueList);
+                if (edited != urlEncodedKeyValueList) {
+                    urlEncodedKeyValueList = edited;
                     urlEncodedTable.setModel(new ListTableModel<>(getPathColumnInfo(), urlEncodedKeyValueList));
                     resizeTable(urlEncodedTable);
                     setCheckBoxHeader(urlEncodedTable, urlEncodedCheckBoxHeader);
@@ -574,23 +559,9 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         urlParamsTabbedPane.addChangeListener(changeEvent -> {
             //table change 引发重新构建text
             if (urlParamsTabbedPane.getSelectedIndex() == 0) {
-                String paramStr = conventDataToString(urlParamsKeyValueList);
-                String currentUrlParamText = urlParamsTextArea.getText();
-                if (!paramStr.equals(currentUrlParamText)) {
-                    List<ParamKeyValue> currentUrlParamsKeyValueList = new ArrayList<>();
-                    if (StringUtils.isNoneBlank(currentUrlParamText)) {
-                        String[] split = currentUrlParamText.split("&");
-                        for (String s : split) {
-                            String[] kvArray = s.split("=");
-                            if (kvArray.length <= 2) {
-                                String value = kvArray.length < 2 ? "" : kvArray[1].replace("\n", "");
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(kvArray[0], value, 2, TypeUtil.calcTypeByStringValue(value));
-                                currentUrlParamsKeyValueList.add(paramKeyValue);
-                            }
-                        }
-                    }
-                    urlParamsKeyValueList = currentUrlParamsKeyValueList;
-                    //refreshTable(urlParamsTable);
+                List<ParamKeyValue> edited = UrlUtil.applyParamText(urlParamsTextArea.getText(), urlParamsKeyValueList);
+                if (edited != urlParamsKeyValueList) {
+                    urlParamsKeyValueList = edited;
                     urlParamsTable.setModel(new ListTableModel<>(getPathColumnInfo(), urlParamsKeyValueList));
                     resizeTable(urlParamsTable);
                     setCheckBoxHeader(urlParamsTable, urlParamsCheckBoxHeader);
@@ -614,68 +585,37 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
     }
 
     private void changeUrlParamsText() {
-        String paramStr = conventDataToString(urlParamsKeyValueList);
+        String paramStr = UrlUtil.formatParamText(urlParamsKeyValueList);
         urlParamsTextArea.setText(paramStr);
         urlEncodedParamChangeFlag.set(false);
     }
 
     private void changeUrlEncodedParamsText() {
-        String paramStr = conventDataToString(urlEncodedKeyValueList);
+        String paramStr = UrlUtil.formatParamText(urlEncodedKeyValueList);
         urlEncodedTextArea.setText(paramStr);
         urlEncodedParamChangeFlag.set(false);
+    }
+
+    private List<ParamKeyValue> currentParams(JTabbedPane tabs, JTextArea text, List<ParamKeyValue> rows) {
+        return tabs.getSelectedIndex() == 1 ? UrlUtil.applyParamText(text.getText(), rows) : rows;
+    }
+
+    private String requestUrl(String url) {
+        return UrlUtil.appendQuery(url, currentParams(urlParamsTabbedPane, urlParamsTextArea, urlParamsKeyValueList));
     }
 
     private String getCurlDataAndCopy() {
         FastRequestConfiguration config = FastRequestComponent.getInstance().getState();
         assert config != null;
-        String methodType = (String) methodTypeComboBox.getSelectedItem();
-        String domain = getActiveDomain();
         String sendUrl = urlTextField.getText();
-        List<DataMapping> headerList = headerParamsKeyValueList;
-        String urlParam = urlParamsTextArea.getText();
-        String jsonParam = ((LanguageTextField) jsonParamsTextArea).getText();
-        String urlEncodedParam = urlEncodedTextArea.getText();
-
         if (StringUtils.isEmpty(sendUrl)) {
             Messages.showMessageDialog("Url not exist", "Error", Messages.getInformationIcon());
             return "";
         }
-        String url = domain + sendUrl;
-        if (StringUtils.isNotEmpty(urlParam)) {
-            String urlParamDeal = urlParam.lines().collect(Collectors.joining(""));
-            url = url + "?" + urlParamDeal;
-        }
 
-        StringBuilder sb = new StringBuilder("curl -X ");
-        sb.append("\"").append(methodType).append("\" ");
-        sb.append("\"").append(url).append("\" \\\n");
-        for (DataMapping header : headerList) {
-            sb.append("-H '").append(header.getType()).append(": ").append(header.getValue()).append("' \\\n");
-        }
-        config.getGlobalHeaderList().stream().filter(DataMapping::getEnabled).forEach(globalHeader->
-            sb.append("-H '").append(globalHeader.getType()).append(": ").append(globalHeader.getValue()).append("' \\\n")
-        );
-        if (StringUtils.isNotEmpty(jsonParam) && !"{}".equals(jsonParam) && !"[]".equals(jsonParam)) {
-            sb.append("-H '").append("Content-Type: application/json").append("' \\\n");
-        }
-
-        if (StringUtils.isNotEmpty(urlEncodedParam)) {
-            String urlEncodedParamDeal = urlEncodedParam.lines().collect(Collectors.joining(""));
-            sb.append("-d '").append(urlEncodedParamDeal).append("' \\\n");
-        }
-        if (StringUtils.isNotEmpty(jsonParam) && !"{}".equals(jsonParam) && !"[]".equals(jsonParam)) {
-            String jsonParamDeal = jsonParam.lines().collect(Collectors.joining(""));
-            sb.append("-d '").append(jsonParamDeal).append("' \\\n");
-        }
-
-        for (ParamKeyValue paramKeyValue : multipartKeyValueList) {
-            if (!TypeUtil.Type.File.name().equals(paramKeyValue.getType())) {
-                sb.append("-F \"").append(paramKeyValue.getKey()).append("=").append(paramKeyValue.getValue().toString()).append("\" \\\n");
-            } else {
-                sb.append("-F \"").append(paramKeyValue.getKey()).append("=").append("\" \\\n");
-            }
-        }
-        String result = sb.toString();
+        String result = CurlUtil.build((String) methodTypeComboBox.getSelectedItem(), requestUrl(getActiveDomain() + sendUrl),
+                headerParamsKeyValueList, config.getGlobalHeaderList(), ((LanguageTextField) jsonParamsTextArea).getText(),
+                currentParams(urlEncodedTabbedPane, urlEncodedTextArea, urlEncodedKeyValueList), multipartKeyValueList);
         ToolUtil.setClipboardString(result);
         return result;
     }
@@ -709,7 +649,8 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 return;
             }
             String methodType = (String) methodTypeComboBox.getSelectedItem();
-            HttpRequest request = HttpUtil.createRequest(Method.valueOf(methodType), domain + sendUrl);
+            String url = requestUrl(domain + sendUrl);
+            HttpRequest request = HttpUtil.createRequest(Method.valueOf(methodType), url);
             request.setMaxRedirectCount(10);
             headerParamsKeyValueList = headerParamsKeyValueList == null ? new ArrayList<>() : headerParamsKeyValueList;
             List<DataMapping> globalHeaderList = config.getGlobalHeaderList();
@@ -733,12 +674,10 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                         }
                     }, HashMap::putAll);
 
-            Map<String, Object> urlParam = urlParamsKeyValueList.stream().filter(ParamKeyValue::getEnabled).collect(Collectors.toMap(ParamKeyValue::getKey, ParamKeyValue::getValue, (existing, replacement) -> existing));
             String jsonParam = ((LanguageTextField) jsonParamsTextArea).getText();
             Map<String, Object> formMap = new HashMap<>();
-            urlEncodedKeyValueList.stream().filter(ParamKeyValue::getEnabled).forEach(q -> {
-                formMap.put(q.getKey(),q.getValue());
-            });
+            currentParams(urlEncodedTabbedPane, urlEncodedTextArea, urlEncodedKeyValueList)
+                    .stream().filter(ParamKeyValue::getEnabled).forEach(q -> formMap.put(q.getKey(), q.getValue()));
 
             boolean formFlag = true;
             //json优先
@@ -751,10 +690,6 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 formFlag = false;
             }
 
-            if (!urlParam.isEmpty()) {
-                String queryParam = UrlQuery.of(urlParam).build(StandardCharsets.UTF_8);
-                request.setUrl(request.getUrl() + "?" + queryParam);
-            }
             if (!multipartFormParam.isEmpty() && formFlag) {
                 request.form(multipartFormParam);
             }
@@ -1068,8 +1003,8 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         //headers默认取最新的
         calcHeaderList();
 
+        urlParamsTextArea.setText(UrlUtil.restoreParamText(urlParamsKeyValueListText, urlParamsKeyValueList));
         if ("GET".equals(methodType)) {
-            urlParamsTextArea.setText(urlParamsKeyValueListText);
             if (pathParamsKeyValueList.isEmpty()) {
                 tabbedPane.setSelectedIndex(2);
             } else {
@@ -1098,7 +1033,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                     urlEncodedKeyValueList = new ArrayList<>();
                 } else {
                     //urlencoded
-                    urlEncodedTextArea.setText(urlEncodedKeyValueListText);
+                    urlEncodedTextArea.setText(UrlUtil.restoreParamText(urlEncodedKeyValueListText, urlEncodedKeyValueList));
                     tabbedPane.setSelectedIndex(3);
                     bodyTabbedPane.setSelectedIndex(1);
                 }
@@ -1173,7 +1108,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         methodTypeComboBox.setSelectedItem(methodType);
 
         //request param
-        String requestParamStr = conventDataToString(conventMapToList(requestParamMap));
+        String requestParamStr = UrlUtil.formatParamText(conventMapToList(requestParamMap));
 
         //默认urlParam是允许的即使是post json形式
         urlParamsKeyValueList = conventMapToList(requestParamMap);
@@ -1622,32 +1557,6 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         paramLinkedMap.forEach((key, value) -> paramKeyValueList.add((ParamKeyValue) value));
         return paramKeyValueList;
     }
-
-    /**
-     * requestParam urlEncodedParam 转 text
-     * 每个参数换行处理
-     *
-     * @param paramKeyValueList 参数键值列表
-     * @return {@link String }
-     * @author Kings
-     * @date 2021/06/02
-     */
-    private String conventDataToString(List<ParamKeyValue> paramKeyValueList) {
-        StringBuilder sb = new StringBuilder();
-        paramKeyValueList.forEach(paramKeyValue -> {
-            Object value = paramKeyValue.getValue();
-            value = paramKeyValue.getEnabled() ? value : "";
-            if (paramKeyValue.getCustomFlag() == 2) {
-                //基本类型映射  key=value
-                sb.append(paramKeyValue.getKey()).append("=").append(value).append("\n&");
-            } else {
-                //对象 直接拼上value
-                sb.append(value).append("\n&");
-            }
-        });
-        return StringUtils.removeEnd(sb.toString(), "\n&");
-    }
-
 
     private ColumnInfo<Object, Object>[] getPathColumnInfo() {
         ColumnInfo<Object, Object>[] columnArray = new ColumnInfo[4];
@@ -2115,7 +2024,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 list.addAll(childObject);
             } else if (TypeUtil.Type.Array.name().equals(type)) {
                 ArrayList childList = (ArrayList) value.getValue();
-                if (list.size() == 0) {
+                if (childList == null || childList.isEmpty()) {
                     continue;
                 }
                 convertArrayToParamKeyValueList(prefixKey + key, childList, list);
@@ -2132,7 +2041,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
             if (o instanceof ParamKeyValue) {
                 //非对象进入
                 ParamKeyValue paramKeyValue = (ParamKeyValue) o;
-                paramKeyValue.setKey(key + "[0]");
+                paramKeyValue.setKey(arrayKey);
                 list.add(paramKeyValue);
             } else {
                 KV<String, ParamKeyValue> kv = (KV<String, ParamKeyValue>) o;
@@ -3074,7 +2983,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                     group = rootChildren.stream().filter(q -> module.equals(q.getName())).findFirst().orElse(null);
                     if(group == null){
                         group = new CollectionConfiguration.CollectionDetail();
-                        group.setId(new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date()));
+                        group.setId(ID_TIME_FORMATTER.format(LocalDateTime.now()));
                         group.setName(module);
                         group.setType(1);
                         rootChildren.add(group);
@@ -3085,7 +2994,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 //classGroup
                 if(classNameGroup == null){
                     CollectionConfiguration.CollectionDetail groupDetail = new CollectionConfiguration.CollectionDetail();
-                    groupDetail.setId(new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date()));
+                    groupDetail.setId(ID_TIME_FORMATTER.format(LocalDateTime.now()));
                     groupDetail.setName(apiClassName);
                     groupDetail.setType(1);
                     groupDetail.setChildList(Lists.newArrayList(collectionDetail));
@@ -3116,7 +3025,13 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
 
         @Override
         public void actionPerformed(@NotNull AnActionEvent e) {
-            String curlData = getCurlDataAndCopy();
+            String curlData;
+            try {
+                curlData = getCurlDataAndCopy();
+            } catch (IllegalArgumentException error) {
+                Messages.showErrorDialog(error.getMessage(), "Copy as cURL");
+                return;
+            }
             //兼容性处理code
             if (StringUtils.isNoneBlank(curlData)) {
                 NotificationGroupManager.getInstance().getNotificationGroup("toolWindowNotificationGroup").createNotification("Copy success", MessageType.INFO).notify(myProject);
