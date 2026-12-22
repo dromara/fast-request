@@ -35,6 +35,7 @@ import org.jetbrains.annotations.NotNull;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.TreeNode;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class NodeUtil {
@@ -71,21 +72,13 @@ public class NodeUtil {
                             break;
                         }
                     }
-                } else {
-                    for (Constant.JaxRsMappingConfig value : Constant.JaxRsMappingConfig.values()) {
-                        if (method.getAnnotation(value.getCode()) != null) {
-                            String methodDescription = jaxRsGenerator.getMethodDescription(method);
-                            String name = method.getName();
-                            String methodUrl = jaxRsGenerator.getMethodRequestMappingUrl(method);
-                            String classUrl = jaxRsGenerator.getClassRequestMappingUrl(method);
-                            String originUrl = classUrl + "/" + methodUrl;
-                            originUrl = (originUrl.startsWith("/") ? "" : "/") + originUrl.replace("//", "/");
-                            String methodType = jaxRsGenerator.getMethodType(method);
-                            ApiService.ApiMethod apiMethod = new ApiService.ApiMethod(method, originUrl, methodDescription, name, methodType);
-                            apiMethodList.add(apiMethod);
-                            break;
-                        }
-                    }
+                } else if (hasJaxRsMapping(method::hasAnnotation)) {
+                    String methodUrl = jaxRsGenerator.getMethodRequestMappingUrl(method);
+                    String classUrl = jaxRsGenerator.getClassRequestMappingUrl(method);
+                    String originUrl = methodUrl.isEmpty() ? classUrl : classUrl + "/" + methodUrl;
+                    originUrl = (originUrl.startsWith("/") ? "" : "/") + originUrl.replace("//", "/");
+                    apiMethodList.add(new ApiService.ApiMethod(method, originUrl, jaxRsGenerator.getMethodDescription(method),
+                            method.getName(), jaxRsGenerator.getMethodType(method)));
                 }
             }
 
@@ -98,6 +91,21 @@ public class NodeUtil {
             apiServiceList.add(apiService);
         }
         return apiServiceList;
+    }
+
+    /**
+     * 保留方法级 {@code @Path} 的导航入口。路径仅声明在类上时，按方法上的 HTTP 注解识别接口。
+     */
+    static boolean hasJaxRsMapping(Predicate<String> hasAnnotation) {
+        if (hasAnnotation.test(Constant.JaxRsMappingConfig.PATH.getCode())) {
+            return true;
+        }
+        for (Constant.JaxRsMappingMethodConfig mapping : Constant.JaxRsMappingMethodConfig.values()) {
+            if (hasAnnotation.test(mapping.getCode())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static LinkedHashMap<String, LinkedHashMap<String, LinkedHashMap<String, List<ApiService>>>> convertToMap(List<ApiService> apiServiceList) {
@@ -153,7 +161,8 @@ public class NodeUtil {
                 }
                 while (true) {
                     List<PackageNode> list = findChildren(rootNode);
-                    if (list.size() == 1) {
+                    // 仅折叠唯一子节点是包的情况，避免丢失当前包下的接口类。
+                    if (rootNode.getChildCount() == 1 && list.size() == 1) {
                         PackageNode newEle = list.get(0);
                         rootNode.remove(newEle);
                         String value = rootNode.getSource() + "." + newEle.getSource();
