@@ -166,7 +166,7 @@ Recommendation: There is no need to create a repo in Github, Gitee, and Gitlab i
 For the saved API, you modify it again,
 and you need to manually fill in the parameters and save <ColorIcon icon="save" /> it.
 If you don't want the parameters you saved before at all,
-you can click <ColorIcon icon="regenerate" />([Re generate](/guide/features/regenerate.md)).
+you can click <ColorIcon icon="regenerate" />([Re generate](/en/guide/features/regenerate.md)).
 
 **Please ensure that click `save button` <ColorIcon icon="save" /> every time you modify api params.**
 
