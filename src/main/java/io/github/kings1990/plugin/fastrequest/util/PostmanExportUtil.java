@@ -38,21 +38,35 @@ public class PostmanExportUtil {
      */
     private static final int REQUEST_NODE_TYPE = 2;
 
-    static List<String> hostList = new ArrayList<>();
-    static LinkedHashMap<String, String> headerMap = new LinkedHashMap<>();
-    static List<DataMapping> globalHeaderParamsKeyValueList;
+    private final List<String> hostList = new ArrayList<>();
+    private final LinkedHashMap<String, String> headerMap = new LinkedHashMap<>();
+    private final List<DataMapping> headers;
 
-    /**
-     * Converts a saved request tree into a Postman collection.
-     *
-     * @param headerParamsKeyValueList global headers applied to every request
-     * @param rootDetail root of the saved request tree
-     * @param projectName project name used in the collection title
-     * @return the exported Postman collection
-     */
-    public static PostmanCollection getPostmanCollection(List<DataMapping> headerParamsKeyValueList, CollectionConfiguration.CollectionDetail rootDetail, String projectName) {
-        globalHeaderParamsKeyValueList = headerParamsKeyValueList;
-        List<PostmanCollection.Item> item = getItem(rootDetail, new ArrayList<>());
+    public PostmanExportUtil() {
+        this(List.of());
+    }
+
+    private PostmanExportUtil(List<DataMapping> headers) {
+        this.headers = headers;
+    }
+
+    public static PostmanCollection getPostmanCollection(List<DataMapping> headers, List<DataMapping> globalHeaders,
+                                                         CollectionConfiguration.CollectionDetail rootDetail, String projectName) {
+        List<DataMapping> merged = new ArrayList<>(headers);
+        for (DataMapping global : globalHeaders) {
+            if (headers.stream().noneMatch(header -> header.getType().equals(global.getType()))) {
+                merged.add(global);
+            }
+        }
+        return getPostmanCollection(merged, rootDetail, projectName);
+    }
+
+    public static PostmanCollection getPostmanCollection(List<DataMapping> headers, CollectionConfiguration.CollectionDetail rootDetail, String projectName) {
+        return new PostmanExportUtil(headers).export(rootDetail, projectName);
+    }
+
+    private PostmanCollection export(CollectionConfiguration.CollectionDetail rootDetail, String projectName) {
+        List<PostmanCollection.Item> item = collectItems(rootDetail, new ArrayList<>());
         PostmanCollection postmanCollection = new PostmanCollection();
         postmanCollection.setItem(item);
         PostmanCollection.Info info = new PostmanCollection.Info();
@@ -74,13 +88,14 @@ public class PostmanExportUtil {
         });
 
         postmanCollection.setVariable(variableList);
-        hostList = new ArrayList<>();
-        headerMap = new LinkedHashMap<>();
-        globalHeaderParamsKeyValueList = new ArrayList<>();
         return postmanCollection;
     }
 
     public static List<PostmanCollection.Item> getItem(CollectionConfiguration.CollectionDetail node, List<PostmanCollection.Item> itemList) {
+        return new PostmanExportUtil().collectItems(node, itemList);
+    }
+
+    private List<PostmanCollection.Item> collectItems(CollectionConfiguration.CollectionDetail node, List<PostmanCollection.Item> itemList) {
         Integer type = node.getType();
         if (type == REQUEST_NODE_TYPE) {
             parseRequest(node, itemList);
@@ -90,7 +105,7 @@ public class PostmanExportUtil {
             List<PostmanCollection.Item> childItem = new ArrayList<>();
             List<CollectionConfiguration.CollectionDetail> childList = node.getChildList();
             for (CollectionConfiguration.CollectionDetail childNode : childList) {
-                getItem(childNode, childItem);
+                collectItems(childNode, childItem);
             }
             item.setItem(childItem);
             itemList.add(item);
@@ -98,13 +113,12 @@ public class PostmanExportUtil {
         return itemList;
     }
 
-    private static List<PostmanCollection.Item> parseRequest(CollectionConfiguration.CollectionDetail node, List<PostmanCollection.Item> itemList) {
+    private List<PostmanCollection.Item> parseRequest(CollectionConfiguration.CollectionDetail node, List<PostmanCollection.Item> itemList) {
         PostmanCollection.Item item = new PostmanCollection.Item();
         PostmanCollection.Request request = new PostmanCollection.Request();
         item.setName(node.getName());
 
         ParamGroupCollection paramGroup = node.getParamGroup();
-        List<DataMapping> headerListMapping = node.getHeaderList();
 
         String urlParamsKeyValueListJson = paramGroup.getUrlParamsKeyValueListJson();
         String urlEncodedKeyValueListJson = paramGroup.getUrlEncodedKeyValueListJson();
@@ -118,7 +132,7 @@ public class PostmanExportUtil {
         });
 
         request.setMethod(paramGroup.getMethodType());
-        request.setHeader(convertToHeader(globalHeaderParamsKeyValueList));
+        request.setHeader(convertToHeader(headers));
         request.setUrl(convertToUrl(node.getDomain(), paramGroup.getUrl(), urlParamsKeyValueList));
         request.setBody(convertToBody(urlEncodedKeyValueList, multipartKeyValueList, bodyKeyValueListJson));
         item.setRequest(request);
@@ -171,7 +185,7 @@ public class PostmanExportUtil {
         return result;
     }
 
-    private static PostmanCollection.Url convertToUrl(String domain, String rawUrl, List<ParamKeyValue> urlParamsKeyValueList) {
+    private PostmanCollection.Url convertToUrl(String domain, String rawUrl, List<ParamKeyValue> urlParamsKeyValueList) {
         PostmanCollection.Url result = new PostmanCollection.Url();
         String completeUrl = domain + rawUrl;
 
@@ -196,7 +210,7 @@ public class PostmanExportUtil {
         return result;
     }
 
-    private static List<PostmanCollection.Header> convertToHeader(List<DataMapping> headerListMapping) {
+    private List<PostmanCollection.Header> convertToHeader(List<DataMapping> headerListMapping) {
         if (headerListMapping.isEmpty()) {
             return new ArrayList<>();
         }
