@@ -547,22 +547,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 String paramStr = conventDataToString(urlEncodedKeyValueList);
                 String currentUrlParamText = urlEncodedTextArea.getText();
                 if (!paramStr.equals(currentUrlParamText)) {
-                    List<ParamKeyValue> currentUrlParamsKeyValueList = new ArrayList<>();
-                    if (StringUtils.isNoneBlank(currentUrlParamText)) {
-                        String[] split = currentUrlParamText.split("&");
-                        if (split.length > 0) {
-                            for (String s : split) {
-                                String[] kvArray = s.split("=");
-                                if (kvArray.length <= 2) {
-                                    String value = kvArray.length < 2 ? "" : kvArray[1].replace("\n", "");
-                                    ParamKeyValue paramKeyValue = new ParamKeyValue(kvArray[0], value, 2, TypeUtil.calcTypeByStringValue(value));
-                                    currentUrlParamsKeyValueList.add(paramKeyValue);
-                                }
-                            }
-                        }
-                    }
-                    urlEncodedKeyValueList = currentUrlParamsKeyValueList;
-                    //refreshTable(urlEncodedTable);
+                    urlEncodedKeyValueList = UrlUtil.parseParamText(currentUrlParamText);
                     urlEncodedTable.setModel(new ListTableModel<>(getPathColumnInfo(), urlEncodedKeyValueList));
                     resizeTable(urlEncodedTable);
                     setCheckBoxHeader(urlEncodedTable, urlEncodedCheckBoxHeader);
@@ -577,20 +562,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 String paramStr = conventDataToString(urlParamsKeyValueList);
                 String currentUrlParamText = urlParamsTextArea.getText();
                 if (!paramStr.equals(currentUrlParamText)) {
-                    List<ParamKeyValue> currentUrlParamsKeyValueList = new ArrayList<>();
-                    if (StringUtils.isNoneBlank(currentUrlParamText)) {
-                        String[] split = currentUrlParamText.split("&");
-                        for (String s : split) {
-                            String[] kvArray = s.split("=");
-                            if (kvArray.length <= 2) {
-                                String value = kvArray.length < 2 ? "" : kvArray[1].replace("\n", "");
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(kvArray[0], value, 2, TypeUtil.calcTypeByStringValue(value));
-                                currentUrlParamsKeyValueList.add(paramKeyValue);
-                            }
-                        }
-                    }
-                    urlParamsKeyValueList = currentUrlParamsKeyValueList;
-                    //refreshTable(urlParamsTable);
+                    urlParamsKeyValueList = UrlUtil.parseParamText(currentUrlParamText);
                     urlParamsTable.setModel(new ListTableModel<>(getPathColumnInfo(), urlParamsKeyValueList));
                     resizeTable(urlParamsTable);
                     setCheckBoxHeader(urlParamsTable, urlParamsCheckBoxHeader);
