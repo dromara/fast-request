@@ -1,7 +1,9 @@
 package io.github.kings1990.plugin.fastrequest.util;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONException;
 import io.github.kings1990.plugin.fastrequest.model.CollectionConfiguration.CollectionDetail;
+import io.github.kings1990.plugin.fastrequest.model.DataMapping;
 import io.github.kings1990.plugin.fastrequest.model.ParamGroupCollection;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 import io.github.kings1990.plugin.fastrequest.model.PostmanCollection;
@@ -11,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PostmanExportUtilTest {
     private final ParamKeyValue name = new ParamKeyValue("name", "Ada");
@@ -24,6 +27,8 @@ class PostmanExportUtilTest {
         ParamGroupCollection params = request.getParamGroup();
         params.setUrlParamsKeyValueListJson("[]");
         params.setBodyKeyValueListJson("");
+        params.setUrlEncodedKeyValueListJson("[]");
+        params.setMultipartKeyValueListJson("[]");
     }
 
     private PostmanCollection.Body export(List<ParamKeyValue> encoded, List<ParamKeyValue> multipart) {
@@ -59,5 +64,33 @@ class PostmanExportUtilTest {
     @Test
     void leavesBodyModeUnsetWhenAllFieldsAreDisabled() {
         assertNull(export(List.of(disabled), List.of(disabled)).getMode());
+    }
+
+    @Test
+    void failedExportDoesNotLeaveHostsOrHeadersInNextCollection() {
+        CollectionDetail folder = new CollectionDetail("0", "folder", 1);
+        CollectionDetail broken = new CollectionDetail("2", "broken", 2);
+        broken.getParamGroup().setUrlParamsKeyValueListJson("[");
+        folder.setChildList(List.of(request, broken));
+        List<DataMapping> headers = List.of(new DataMapping("X-First", "first"));
+        assertThrows(JSONException.class, () -> PostmanExportUtil.getPostmanCollection(headers, folder, "first"));
+
+        request.setDomain("https://second.example");
+        PostmanCollection next = PostmanExportUtil.getPostmanCollection(List.of(), request, "second");
+        assertEquals(1, next.getVariable().size());
+        assertEquals("host", next.getVariable().get(0).getKey());
+        assertEquals("https://second.example", next.getVariable().get(0).getValue());
+        assertEquals(List.of("{{host}}"), next.getItem().get(0).getRequest().getUrl().getHost());
+    }
+
+    @Test
+    void mergesGlobalHeadersWithoutChangingTheEditorsHeaders() {
+        List<DataMapping> local = List.of(new DataMapping("X-Mode", "local"));
+        List<DataMapping> global = List.of(new DataMapping("X-Mode", "global"), new DataMapping("X-Extra", "extra"));
+        PostmanCollection collection = PostmanExportUtil.getPostmanCollection(local, global, request, "test");
+        List<PostmanCollection.Variable> vars = collection.getVariable();
+        assertEquals(3, vars.size());
+        assertEquals("local", vars.get(1).getValue());
+        assertEquals("extra", vars.get(2).getValue());
     }
 }
