@@ -238,11 +238,11 @@ public class PostmanExportUtil {
 
         // The host variable already contains the full domain (including protocol),
         // so no separate protocol is set.
-        if (!hostList.contains(domain)) {
-            hostList.add(domain);
-        }
-
         int idx = hostList.indexOf(domain);
+        if (idx == -1) {
+            hostList.add(domain);
+            idx = hostList.size() - 1;
+        }
         String host = idx == 0 ? "{{host}}" : "{{host" + idx + "}}";
 
         result.setHost(List.of(host));

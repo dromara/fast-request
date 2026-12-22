@@ -19,7 +19,6 @@
 
 package io.github.kings1990.plugin.fastrequest.util;
 
-import cn.hutool.json.JSONUtil;
 import com.alibaba.fastjson.JSON;
 
 public class JsonUtil {
@@ -32,10 +31,4 @@ public class JsonUtil {
         }
     }
 
-    public static void main(String[] args) {
-        Object a = "true";
-        boolean json = JSONUtil.isJson("2");
-        System.out.println(json);
-        System.out.println(a.getClass());
-    }
 }

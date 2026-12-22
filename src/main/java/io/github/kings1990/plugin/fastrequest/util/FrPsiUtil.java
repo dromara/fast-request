@@ -19,7 +19,6 @@
 
 package io.github.kings1990.plugin.fastrequest.util;
 
-import com.intellij.psi.PsiAnnotation;
 import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import io.github.kings1990.plugin.fastrequest.config.Constant;

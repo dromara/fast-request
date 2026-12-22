@@ -92,7 +92,6 @@ public class TypeUtil {
 
     public static boolean isNumeric(String str) {
         // 该正则表达式可以匹配所有的数字 包括负数
-        Pattern pattern = NUMERIC_PATTERN;
         String bigStr;
         try {
             bigStr = new BigDecimal(str).toString();
@@ -100,7 +99,7 @@ public class TypeUtil {
             return false;//异常 说明包含非数字。
         }
 
-        Matcher isNum = pattern.matcher(bigStr); // matcher是全匹配
+        Matcher isNum = NUMERIC_PATTERN.matcher(bigStr); // matcher是全匹配
         if (!isNum.matches()) {
             return false;
         }

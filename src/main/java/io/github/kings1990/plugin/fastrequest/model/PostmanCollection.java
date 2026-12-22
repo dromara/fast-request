@@ -19,8 +19,6 @@
 
 package io.github.kings1990.plugin.fastrequest.model;
 
-import com.alibaba.fastjson.JSON;
-
 import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
@@ -56,10 +54,6 @@ public class PostmanCollection implements Serializable {
 
     public static class Variable extends KeyValue{
 
-    }
-
-    public static void main(String[] args) {
-        System.out.println(JSON.toJSONString(new Info()));
     }
 
     public static class Item {

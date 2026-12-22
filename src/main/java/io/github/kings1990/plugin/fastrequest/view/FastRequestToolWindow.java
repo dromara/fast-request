@@ -920,9 +920,6 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
         String activeEnv = getActiveEnv();
         String activeProject = getActiveProject();
 
-        warnLabel1.setVisible(config.getEnvList().isEmpty() || config.getProjectList().isEmpty());
-        manageConfigButton.setVisible(config.getEnvList().isEmpty() || config.getProjectList().isEmpty());
-        warnLabel2.setVisible(StringUtils.isBlank(getActiveDomain()));
 
 
         ArrayList<String> projectListClone = Lists.newArrayList(NO_PROJECT);

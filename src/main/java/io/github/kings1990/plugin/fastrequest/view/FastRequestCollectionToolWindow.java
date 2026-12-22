@@ -308,23 +308,29 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
     }
 
     private boolean filterNode(CollectionCustomNode node, String search, String rule) {
+        boolean methodTypeSearchFlag = rule.contains(SearchTypeEnum.get.name()) || rule.contains(SearchTypeEnum.post.name()) ||
+                rule.contains(SearchTypeEnum.put.name()) || rule.contains(SearchTypeEnum.delete.name()) || rule.contains(SearchTypeEnum.patch.name());
+        boolean searchName = rule.contains(SearchTypeEnum.name.name());
+        boolean searchUrl = rule.contains(SearchTypeEnum.url.name());
+        boolean blankRule = rule.isBlank();
+        return filterNode(node, search, rule, methodTypeSearchFlag, searchName, searchUrl, blankRule);
+    }
+
+    private boolean filterNode(CollectionCustomNode node, String search, String rule, boolean methodTypeSearchFlag, boolean searchName, boolean searchUrl, boolean blankRule) {
         if (node.isRoot()) {
             ArrayList<CollectionCustomNode> nodeList = (ArrayList<CollectionCustomNode>) IteratorUtils.toList(node.children().asIterator());
             for (CollectionCustomNode n : nodeList) {
-                filterNode(n, search, rule);
+                filterNode(n, search, rule, methodTypeSearchFlag, searchName, searchUrl, blankRule);
             }
         } else {
             if (node.getChildCount() == 0) {
-                boolean methodTypeSearchFlag = rule.contains(SearchTypeEnum.get.name()) || rule.contains(SearchTypeEnum.post.name()) ||
-                        rule.contains(SearchTypeEnum.put.name()) || rule.contains(SearchTypeEnum.delete.name()) || rule.contains(SearchTypeEnum.patch.name());
-
                 String targetText = "";
 
-                if (rule.contains(SearchTypeEnum.name.name())) {
+                if (searchName) {
                     String name = node.getName();
                     targetText += name == null ? "" : name;
                 }
-                if (rule.contains(SearchTypeEnum.url.name())) {
+                if (searchUrl) {
                     String url = node.getUrl();
                     targetText += url == null ? "" : url;
                 }
@@ -335,7 +341,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                         return true;
                     }
                 }
-                if (rule.isBlank() || (targetText.isBlank() && methodTypeSearchFlag)) {
+                if (blankRule || (targetText.isBlank() && methodTypeSearchFlag)) {
                     targetText = node.getSearchText();
                 }
                 if (!targetText.toLowerCase().contains(search)) {
@@ -349,7 +355,7 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                 ArrayList<CollectionCustomNode> nodeList = (ArrayList<CollectionCustomNode>) IteratorUtils.toList(node.children().asIterator());
                 boolean removeGroup = true;
                 for (CollectionCustomNode n : nodeList) {
-                    removeGroup &= filterNode(n, search, rule);
+                    removeGroup &= filterNode(n, search, rule, methodTypeSearchFlag, searchName, searchUrl, blankRule);
                 }
                 if (removeGroup) {
                     node.removeFromParent();
