@@ -1544,7 +1544,7 @@ Console 帮助开发者打印一些你想要的信息
 
 ## v2022.2.4.1 <Badge text="免费试用" type="tip"/>
 
-- <Badge text="修复小屏EUAL协议无法显示同意按钮" type="danger"/>
+- <Badge text="修复小屏EULA协议无法显示同意按钮" type="danger"/>
 
 ## v2022.2.4 <Badge text="免费试用" type="tip"/>
 

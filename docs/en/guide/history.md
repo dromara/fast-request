@@ -820,7 +820,7 @@ the values in the JSON without changing its structure.
 :::
 
 ::: hint cURL import Optimization <Badge vertical="top" text="Optimization" type="info"/>
-在去除域名后，如果 Url 与项目中方法的 Url 一致则自动绑定。
+After removing the domain, the URL is automatically bound if it matches a method URL in the project.
 :::
 
 ## 2024.1.3 <Badge text="Free trial" type="tip"/> <Badge text="2024-03-04" color="SandyBrown"/>
@@ -1541,7 +1541,7 @@ If you have a Twitter account, please follow me, thank you
 
 ## v2022.2.4.1 <Badge text="Free trial" type="tip"/>
 
-- <Badge text="Fix the small screen EUAL agreement cannot display the agree button" type="danger"/>
+- <Badge text="Fix the small screen EULA agreement cannot display the agree button" type="danger"/>
 
 ## v2022.2.4 <Badge text="Free trial" type="tip"/>
 
