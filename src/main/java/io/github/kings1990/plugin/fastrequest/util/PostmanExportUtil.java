@@ -32,10 +32,24 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class PostmanExportUtil {
+    /**
+     * Node type used by {@link CollectionConfiguration.CollectionDetail} for a saved request.
+     * Folder nodes use type {@code 1}.
+     */
+    private static final int REQUEST_NODE_TYPE = 2;
+
     static List<String> hostList = new ArrayList<>();
     static LinkedHashMap<String, String> headerMap = new LinkedHashMap<>();
     static List<DataMapping> globalHeaderParamsKeyValueList;
 
+    /**
+     * Converts a saved request tree into a Postman collection.
+     *
+     * @param headerParamsKeyValueList global headers applied to every request
+     * @param rootDetail root of the saved request tree
+     * @param projectName project name used in the collection title
+     * @return the exported Postman collection
+     */
     public static PostmanCollection getPostmanCollection(List<DataMapping> headerParamsKeyValueList, CollectionConfiguration.CollectionDetail rootDetail, String projectName) {
         globalHeaderParamsKeyValueList = headerParamsKeyValueList;
         List<PostmanCollection.Item> item = getItem(rootDetail, new ArrayList<>());
@@ -68,7 +82,7 @@ public class PostmanExportUtil {
 
     public static List<PostmanCollection.Item> getItem(CollectionConfiguration.CollectionDetail node, List<PostmanCollection.Item> itemList) {
         Integer type = node.getType();
-        if (type == 2) {
+        if (type == REQUEST_NODE_TYPE) {
             parseRequest(node, itemList);
         } else {
             PostmanCollection.Item item = new PostmanCollection.Item();
@@ -116,11 +130,15 @@ public class PostmanExportUtil {
     private static PostmanCollection.Body convertToBody(List<ParamKeyValue> urlEncodedKeyValueList, List<ParamKeyValue> multipartKeyValueList, String bodyKeyValueListJson) {
         PostmanCollection.Body result = new PostmanCollection.Body();
         if (!bodyKeyValueListJson.isBlank()) {
-            //json
+            // Raw JSON takes precedence over URL-encoded and multipart form fields.
             result.setMode("raw");
             result.setRaw(bodyKeyValueListJson);
             result.setOptions(PostmanCollection.options);
-        } else if (!urlEncodedKeyValueList.isEmpty()) {
+            return result;
+        }
+
+        urlEncodedKeyValueList.removeIf(param -> !param.getEnabled());
+        if (!urlEncodedKeyValueList.isEmpty()) {
             result.setMode("urlencoded");
             List<PostmanCollection.Urlencoded> urlencodedList = urlEncodedKeyValueList.stream().map(q -> {
                 PostmanCollection.Urlencoded urlencoded = new PostmanCollection.Urlencoded();
@@ -130,7 +148,11 @@ public class PostmanExportUtil {
                 return urlencoded;
             }).collect(Collectors.toList());
             result.setUrlencoded(urlencodedList);
-        } else if (!multipartKeyValueList.isEmpty()) {
+            return result;
+        }
+
+        multipartKeyValueList.removeIf(param -> !param.getEnabled());
+        if (!multipartKeyValueList.isEmpty()) {
             result.setMode("formdata");
             List<PostmanCollection.Formdata> formdataList = multipartKeyValueList.stream().map(q -> {
                 PostmanCollection.Formdata formdata = new PostmanCollection.Formdata();
@@ -154,7 +176,7 @@ public class PostmanExportUtil {
         String completeUrl = domain + rawUrl;
 
         URL url = URLUtil.url(completeUrl);
-//        result.setProtocol(url.getProtocol());
+        // The host variable already contains the full domain (including protocol), so no separate protocol is set.
         if (!hostList.contains(domain)) {
             hostList.add(domain);
         }
