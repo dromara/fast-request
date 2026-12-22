@@ -115,3 +115,7 @@ After successful execution, you can check the access port in the logs (e.g., `lo
 ## Contributors
 
 [Mister-Hope](https://github.com/Mister-Hope), Author of [vuepress-theme-hope](https://vuepress-theme-hope.github.io/v2/)
+
+## Contributing
+
+Contributions are welcome! Feel free to open an issue to report a bug or suggest a feature, and submit a pull request with your changes.
