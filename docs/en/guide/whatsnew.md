@@ -33,7 +33,7 @@ Because developing version is still in development, the documentation of develop
 
 - <Badge text="Fixed Run Method generic parameter conversion" type="danger"/>
 
-## 2024.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
+## 2026.1.4.1 <Badge text="Free trial" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
 
 - <Badge text="Search Everywhere: full URLs and path parameters" type="info"/>
 - <Badge text="Run Method cursor restoration" type="info"/>

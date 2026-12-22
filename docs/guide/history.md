@@ -30,7 +30,7 @@ icon: changelog
 
 :::
 
-## 2024.1.4.1 <Badge text="免费试用" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
+## 2026.1.4.1 <Badge text="免费试用" type="tip"/> <Badge text="IDEA 2023.3+" color="pink"/>
 
 - <Badge text="Search Everywhere 支持完整 URL 和路径参数搜索" type="info"/>
 - <Badge text="Run Method 光标恢复" type="info"/>
@@ -232,7 +232,7 @@ API Navigate（`Nav`）支持配置是否启用默认扫描和定时扫描。
 
 :::hint AI 设置升级 <Badge vertical="top" text="新功能" type="tip"/>
 
-AI API Key 管理支持保存和切换多套配置，内置 OpenAI、智谱 AI、DeepSeek、Gemini 与自定义兼容服务，并可分别设置模型、超时、参数值语言及生成 API 后自动优化参数。配置或 API Key 异常时，可从错误消息直接打开 AI 设置。详见 [AI](./features/ai.md#_2026-1-1-ai-设置升级)。
+AI API Key 管理支持保存和切换多套配置，内置 OpenAI、智谱 AI、DeepSeek、Gemini 与自定义兼容服务，并可分别设置模型、超时、参数值语言及生成 API 后自动优化参数。配置或 API Key 异常时，可从错误消息直接打开 AI 设置。详见 [AI](./features/ai.md)。
 
 :::
 
@@ -1216,7 +1216,7 @@ public Set<String> test3(@RequestBody Set<String>set) {
 - <Badge text="Mapping为数组的时候URL随机生成" type="danger"/>
 - <Badge text="Kotlin字段注释未生成" type="danger"/>
 
-[FAQ:安装过 2023.1.3 版本的数据丢失](./faq.md#s-apis%E4%B8%A2%E5%A4%B1)
+[FAQ:安装过 2023.1.3 版本的数据丢失](./faq.md#s-apis-丢失)
 
 ::: hint OpenAI API 接口优化字段支持 <Badge vertical="top" text="新功能" type="tip"/>
 ![AI](/img/2023.1.3/ai.gif)
@@ -2005,7 +2005,7 @@ public Integer loanApply(@RequestBody CommonDTO<Book, TestDTO> req){
 
 增加对 APIs 的导入导出支持，利用改功能，你可以非常方便得将自己已有的 APIs 分享给别的开发者，或者导入到其他设备上的 IDEA
 
-更多详情请看 **[功能->APIs 导入导出](./feature.md#apis导入导出)**
+更多详情请看 **[功能->APIs 导入导出](./feature.md#apis-导入导出)**
 :::
 
 ::: hint APIs 支持直接运行 <Badge vertical="top" text="新功能" type="tip"/>
@@ -2028,7 +2028,7 @@ public Integer loanApply(@RequestBody CommonDTO<Book, TestDTO> req){
 - @Parameter(swagger3)
 - @Schema(swagger3)
 
-更多详情请看 **[功能->swagger 默认值解析支持](./feature.md#swagger默认值解析支持)**
+更多详情请看 **[功能->swagger 默认值解析支持](./feature.md#swagger-默认值解析支持)**
 :::
 
 ::: hint 对 Send 和 Send and Download 按钮进行了合并 <Badge vertical="top" text="优化" type="info"/>
