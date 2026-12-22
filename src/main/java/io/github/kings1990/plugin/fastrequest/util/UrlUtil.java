@@ -19,10 +19,12 @@
 
 package io.github.kings1990.plugin.fastrequest.util;
 
+import cn.hutool.core.net.url.UrlQuery;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -53,6 +55,31 @@ public class UrlUtil {
             params.add(new ParamKeyValue(pair[0], value, 2, TypeUtil.calcTypeByStringValue(value)));
         }
         return params;
+    }
+
+    static String buildQuery(List<ParamKeyValue> params) {
+        UrlQuery query = new UrlQuery();
+        for (ParamKeyValue param : params) {
+            if (param.getEnabled()) {
+                query.add(param.getKey(), param.getValue());
+            }
+        }
+        return query.build(StandardCharsets.UTF_8);
+    }
+
+    public static String appendQuery(String url, List<ParamKeyValue> params) {
+        String query = buildQuery(params);
+        if (query.isEmpty()) {
+            return url;
+        }
+        int fragment = url.indexOf('#');
+        String base = fragment < 0 ? url : url.substring(0, fragment);
+        int start = base.indexOf('?');
+        String separator = "?";
+        if (start >= 0) {
+            separator = start == base.length() - 1 || base.endsWith("&") ? "" : "&";
+        }
+        return base + separator + query + url.substring(base.length());
     }
 
     public static boolean isURL(String url) {

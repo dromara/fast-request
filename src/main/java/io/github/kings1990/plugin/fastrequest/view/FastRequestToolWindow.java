@@ -21,7 +21,6 @@ package io.github.kings1990.plugin.fastrequest.view;
 
 import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.net.url.UrlQuery;
 import cn.hutool.core.thread.ThreadUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpRequest;
@@ -681,7 +680,8 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 return;
             }
             String methodType = (String) methodTypeComboBox.getSelectedItem();
-            HttpRequest request = HttpUtil.createRequest(Method.valueOf(methodType), domain + sendUrl);
+            String url = UrlUtil.appendQuery(domain + sendUrl, urlParamsKeyValueList);
+            HttpRequest request = HttpUtil.createRequest(Method.valueOf(methodType), url);
             request.setMaxRedirectCount(10);
             headerParamsKeyValueList = headerParamsKeyValueList == null ? new ArrayList<>() : headerParamsKeyValueList;
             List<DataMapping> globalHeaderList = config.getGlobalHeaderList();
@@ -705,7 +705,6 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                         }
                     }, HashMap::putAll);
 
-            Map<String, Object> urlParam = urlParamsKeyValueList.stream().filter(ParamKeyValue::getEnabled).collect(Collectors.toMap(ParamKeyValue::getKey, ParamKeyValue::getValue, (existing, replacement) -> existing));
             String jsonParam = ((LanguageTextField) jsonParamsTextArea).getText();
             Map<String, Object> formMap = new HashMap<>();
             urlEncodedKeyValueList.stream().filter(ParamKeyValue::getEnabled).forEach(q -> {
@@ -723,10 +722,6 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 formFlag = false;
             }
 
-            if (!urlParam.isEmpty()) {
-                String queryParam = UrlQuery.of(urlParam).build(StandardCharsets.UTF_8);
-                request.setUrl(request.getUrl() + "?" + queryParam);
-            }
             if (!multipartFormParam.isEmpty() && formFlag) {
                 request.form(multipartFormParam);
             }

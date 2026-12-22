@@ -40,4 +40,23 @@ class UrlUtilTest {
         assertEquals("", param.getKey());
         assertEquals("", param.getValue());
     }
+
+    @Test
+    void appendsRepeatedParametersInOrderBeforeFragment() {
+        List<ParamKeyValue> params = UrlUtil.parseParamText("tag=red&skip=no&x=a b&tag=blue&tag=blue");
+        params.get(1).setEnabled(false);
+        assertEquals("/items?lang=zh&tag=red&x=a%20b&tag=blue&tag=blue#top",
+                UrlUtil.appendQuery("/items?lang=zh#top", params));
+    }
+
+    @Test
+    void handlesEmptyQueriesAndTrailingSeparators() {
+        List<ParamKeyValue> params = UrlUtil.parseParamText("page=2");
+        assertEquals("/items?page=2", UrlUtil.appendQuery("/items", params));
+        assertEquals("/items?page=2", UrlUtil.appendQuery("/items?", params));
+        assertEquals("/items?a=1&page=2", UrlUtil.appendQuery("/items?a=1&", params));
+        assertEquals("/items?page=2#?", UrlUtil.appendQuery("/items#?", params));
+        params.get(0).setEnabled(false);
+        assertEquals("/items?a=1#top", UrlUtil.appendQuery("/items?a=1#top", params));
+    }
 }
