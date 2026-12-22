@@ -17,6 +17,7 @@ dependencies {
     compile 'com.google.guava:guava:30.1.1-jre'
     compile 'com.alibaba:fastjson:1.2.78'
     compile 'cn.hutool:hutool-all:5.7.9'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.7.2'
 }
 
 // See https://github.com/JetBrains/gradle-intellij-plugin/

@@ -120,7 +120,11 @@ public class PostmanExportUtil {
             result.setMode("raw");
             result.setRaw(bodyKeyValueListJson);
             result.setOptions(PostmanCollection.options);
-        } else if (!urlEncodedKeyValueList.isEmpty()) {
+            return result;
+        }
+
+        urlEncodedKeyValueList.removeIf(param -> !param.getEnabled());
+        if (!urlEncodedKeyValueList.isEmpty()) {
             result.setMode("urlencoded");
             List<PostmanCollection.Urlencoded> urlencodedList = urlEncodedKeyValueList.stream().map(q -> {
                 PostmanCollection.Urlencoded urlencoded = new PostmanCollection.Urlencoded();
@@ -130,7 +134,11 @@ public class PostmanExportUtil {
                 return urlencoded;
             }).collect(Collectors.toList());
             result.setUrlencoded(urlencodedList);
-        } else if (!multipartKeyValueList.isEmpty()) {
+            return result;
+        }
+
+        multipartKeyValueList.removeIf(param -> !param.getEnabled());
+        if (!multipartKeyValueList.isEmpty()) {
             result.setMode("formdata");
             List<PostmanCollection.Formdata> formdataList = multipartKeyValueList.stream().map(q -> {
                 PostmanCollection.Formdata formdata = new PostmanCollection.Formdata();
