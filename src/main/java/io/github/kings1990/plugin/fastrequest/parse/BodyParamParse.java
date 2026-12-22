@@ -84,27 +84,6 @@ public class BodyParamParse extends AbstractParamParse {
                     nameValueMap.put(name, p);
                 }
                 continue;
-//                if(Constant.SpringParamTypeConfig.JSON.getCode().equals(config.getParamGroup().getPostType())){
-//                    nameValueMap.put(name, value);
-//                } else {
-//                    StringBuilder parseOut = new StringBuilder();
-//                    if (JsonUtil.isJSON2(value)) {
-//                        Map<String, Object> parse = JSON.parseObject(value, Map.class);
-//                        for (Map.Entry<String, Object> entry : parse.entrySet()) {
-//                            String k = entry.getKey();
-//                            String v = entry.getValue().toString();
-//                            parseOut.append(k).append("=").append(v).append("&");
-//                        }
-//                    } else {
-//                        break;
-//                    }
-//                    String parseOutStr = parseOut.toString();
-//                    if (parseOutStr.endsWith("&")) {
-//                        parseOutStr = parseOutStr.substring(0, parseOutStr.length() - 1);
-//                    }
-//                    nameValueMap.put(name, parseOutStr);
-//                    break;
-//                }
             }
             //默认的数据映射解析参数
             dataMapping = defaultDataMappingList.stream().filter(q -> finalType.equals(q.getType())).findFirst().orElse(null);
