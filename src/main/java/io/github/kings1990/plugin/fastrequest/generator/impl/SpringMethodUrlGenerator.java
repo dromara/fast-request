@@ -171,11 +171,10 @@ public class SpringMethodUrlGenerator extends FastUrlGenerator {
     }
 
     /**
-     * 得到类的mappingUrl
-     * //@Controller("xxController") @RequestMapping("url") or @RequestMapping("url/${fixed module name}/xxx")
+     * 从类级 {@code @RequestMapping} 读取路径，优先使用 {@code value}，未声明时再读取 {@code path}。
      *
-     * @param psiMethod psi的方法
-     * @return {@link String }
+     * @param psiMethod 待解析的接口方法
+     * @return 应用 URL 替换规则后的类级路径，未声明映射路径时返回空字符串
      * @author Kings
      * @date 2021/05/23
      */

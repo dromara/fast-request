@@ -31,22 +31,20 @@ public abstract class FastUrlGenerator {
     public abstract String generate(PsiElement psiElement);
 
     /**
-     * 获取方法的mappingUrl
-     * //RequestMapping("/url") GetMapping("url")
+     * 获取方法级映射路径，例如 {@code @GetMapping("/{id}")} 或 {@code @Path("/{id}")}。
      *
-     * @param psiMethod psi的方法
-     * @return {@link String }
+     * @param psiMethod 待解析的接口方法
+     * @return 方法级路径，不含类级路径前缀
      * @author Kings
      * @date 2021/05/23
      */
     public abstract String getMethodRequestMappingUrl(PsiMethod psiMethod);
 
     /**
-     * 得到类的mappingUrl
-     * //@Controller("url") @RestController("url")
+     * 获取方法所在类的路径前缀，例如 {@code @RequestMapping("/users")} 或 {@code @Path("/users")}。
      *
-     * @param psiMethod psi的方法
-     * @return {@link String }
+     * @param psiMethod 待解析的接口方法
+     * @return 类级路径，不含方法级路径
      * @author Kings
      * @date 2021/05/23
      */
@@ -54,23 +52,24 @@ public abstract class FastUrlGenerator {
 
 
     /**
-     * 获取方法参数列表
+     * 收集供路径参数和请求参数解析器使用的方法参数。
      *
-     * @param psiMethod psi的方法
-     * @return {@link List<String> }
+     * @param psiMethod 待解析的接口方法
+     * @return 包含参数名、类型和解析方式的 {@link ParamNameType} 列表
      * @author Kings
      * @date 2021/05/24
      */
     public abstract List<ParamNameType> getMethodUrlParamList(PsiMethod psiMethod);
 
+    /** 收集供请求体解析器使用的方法参数。 */
     public abstract List<ParamNameType> getMethodBodyParamList(PsiMethod psiMethod);
 
 
     /**
-     * 获取方法描述
+     * 获取接口方法的描述。
      *
-     * @param psiMethod psi的方法
-     * @return {@link String }
+     * @param psiMethod 待解析的接口方法
+     * @return 接口描述文本
      * @author Kings
      * @date 2021/07/27
      */
