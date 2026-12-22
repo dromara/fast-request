@@ -199,8 +199,8 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
                                 list.add(paramKeyValue);
                             } else {
                                 Object v = normalTypes.get(deepTypeName);
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.Type.Array.name(), comment);
-                                kv.set(name, paramKeyValue);
+                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.calcTypeByValue(v), comment);
+                                list.add(paramKeyValue);
                             }
                         } else if ("org.springframework.web.multipart.MultipartFile".equals(deepTypeName)) {
                             ParamKeyValue paramKeyValue = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);
