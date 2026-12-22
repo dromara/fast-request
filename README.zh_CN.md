@@ -102,23 +102,30 @@
 [plugin-img]: https://img.shields.io/badge/plugin-Restful_Fast_Request-x.svg?logo=IntelliJ%20IDEA
 
 ## 文档优化
-欢迎开发者帮忙优化文档内容 [api-buddy.cn](https://api-buddy.cn)，文档所有代码在 [docs](./docs) 目录下，由 [vuepress-theme-hope](https://theme-hope.vuejs.press/zh/) 主题实现。
 
-[运行环境](https://theme-hope.vuejs.press/zh/get-started/env.html)建议 
+欢迎开发者帮忙优化 [api-buddy.cn](https://api-buddy.cn) 的文档内容。文档源码位于 [docs](./docs) 目录，使用 [vuepress-theme-hope](https://theme-hope.vuejs.press/zh/) 主题。中文页面位于 `docs/`，对应的英文页面位于 `docs/en/`。修改通用说明时，请同步更新中英文版本。
 
-```
-node版本: >20
-pnpm >= 10.5.2
-```
+请使用与[文档 CI 工作流](./.github/workflows/docs-test.yml)一致的环境：
 
-运行主题
+- Node.js 22
+- pnpm 10.5.2，版本固定在 [package.json](./package.json) 中
 
-```
-pnpm i
+在仓库根目录执行以下命令，安装依赖并预览文档：
+
+```sh
+pnpm install --frozen-lockfile
 pnpm docs:dev
 ```
 
-运行成功以后可以在运行日志中查看访问端口，例如localhost:8080
+打开终端输出的本地访问地址，使用 `Ctrl+C` 停止预览。
+
+提交 PR 前，请执行与 CI 相同的构建检查：
+
+```sh
+pnpm docs:build
+```
+
+生成的站点位于 `docs/.vuepress/dist/`，请勿将生成文件包含在 PR 中。
 
 ## 特别鸣谢
 
