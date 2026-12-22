@@ -19,6 +19,7 @@
 
 package io.github.kings1990.plugin.fastrequest.util;
 
+import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URL;
@@ -39,6 +40,19 @@ public class UrlUtil {
             result.add(m.group(1));
         }
         return result;
+    }
+
+    public static List<ParamKeyValue> parseParamText(String text) {
+        List<ParamKeyValue> params = new ArrayList<>();
+        if (StringUtils.isBlank(text)) {
+            return params;
+        }
+        for (String param : text.split("&")) {
+            String[] pair = param.split("=", 2);
+            String value = pair.length == 2 ? pair[1].replace("\n", "") : "";
+            params.add(new ParamKeyValue(pair[0], value, 2, TypeUtil.calcTypeByStringValue(value)));
+        }
+        return params;
     }
 
     public static boolean isURL(String url) {
