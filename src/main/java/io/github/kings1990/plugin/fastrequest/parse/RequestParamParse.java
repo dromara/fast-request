@@ -33,17 +33,15 @@ import io.github.kings1990.plugin.fastrequest.util.KV;
 import io.github.kings1990.plugin.fastrequest.util.StringUtils;
 import io.github.kings1990.plugin.fastrequest.util.TypeUtil;
 
-import java.text.DateFormat;
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 import java.time.*;
-import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 public class RequestParamParse extends AbstractParamParse {
-    DateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Override
     public LinkedHashMap<String, Object> parseParam(FastRequestConfiguration config, List<ParamNameType> paramNameTypeList) {
@@ -146,11 +144,11 @@ public class RequestParamParse extends AbstractParamParse {
             return true;
         }
         if ("java.util.Date".equals(paramNameType.getType())) {
-            nameValueMap.put(name, new ParamKeyValue(name, df.format(new Date()), 2, TypeUtil.Type.String.name()));
+            nameValueMap.put(name, new ParamKeyValue(name, df.format(LocalDateTime.now()), 2, TypeUtil.Type.String.name()));
             return true;
         }
         if ("java.sql.Date".equals(paramNameType.getType())) {
-            nameValueMap.put(name, new ParamKeyValue(name, df.format(new Date()), 2, TypeUtil.Type.String.name()));
+            nameValueMap.put(name, new ParamKeyValue(name, df.format(LocalDateTime.now()), 2, TypeUtil.Type.String.name()));
             return true;
         }
         if ("java.sql.Timestamp".equals(paramNameType.getType())) {

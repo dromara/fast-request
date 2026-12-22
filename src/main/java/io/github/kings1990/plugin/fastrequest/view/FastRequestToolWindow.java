@@ -113,7 +113,8 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.*;
 import java.util.concurrent.Future;
@@ -129,6 +130,7 @@ import java.util.stream.Collectors;
  * @see SimpleToolWindowPanel
  */
 public class FastRequestToolWindow extends SimpleToolWindowPanel {
+    private static final DateTimeFormatter ID_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
     private static final Logger LOGGER = Logger.getInstance(FastRequestToolWindow.class);
     public static final int JSON_TABLE_COLUMN_NAME_WIDTH = 200;
     public static final int JSON_TABLE_COLUMN_TYPE_WIDTH = 80;
@@ -3046,7 +3048,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                     group = rootChildren.stream().filter(q -> module.equals(q.getName())).findFirst().orElse(null);
                     if(group == null){
                         group = new CollectionConfiguration.CollectionDetail();
-                        group.setId(new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date()));
+                        group.setId(ID_TIME_FORMATTER.format(LocalDateTime.now()));
                         group.setName(module);
                         group.setType(1);
                         rootChildren.add(group);
@@ -3057,7 +3059,7 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
                 //classGroup
                 if(classNameGroup == null){
                     CollectionConfiguration.CollectionDetail groupDetail = new CollectionConfiguration.CollectionDetail();
-                    groupDetail.setId(new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date()));
+                    groupDetail.setId(ID_TIME_FORMATTER.format(LocalDateTime.now()));
                     groupDetail.setName(apiClassName);
                     groupDetail.setType(1);
                     groupDetail.setChildList(Lists.newArrayList(collectionDetail));
