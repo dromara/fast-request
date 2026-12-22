@@ -4,7 +4,7 @@
 
 Path:`Project Global Config -> Functions`
 
-Use `{{$functionName}}` to replace the fixed value. ==Methods must be paramaterless==, otherwise it won't work.
+Use `{{$functionName}}` to replace the fixed value. ==Methods must take no parameters.==
 
 Pressing the shortcut key after typing `{{$`, it will invoke the auto-completion action.
 
