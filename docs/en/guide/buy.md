@@ -31,7 +31,7 @@ Path: `Help(Menu) -> Register... -> Fast Request`
 - package 1: Monthly Subscription
 - package 2: Yearly Subscription (Recommended)
 
-Directly links：[https://plugins.jetbrains.com/plugin/16988/pricing](https://plugins.jetbrains.com/plugin/16988/pricing)
+Directly links:[https://plugins.jetbrains.com/plugin/16988/pricing](https://plugins.jetbrains.com/plugin/16988/pricing)
 
 ![step2](/img/buy/step2.png)
 

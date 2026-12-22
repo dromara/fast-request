@@ -2,7 +2,7 @@
 
 <MyCarousel :imgList="['/img/2024.1.7/functionEn.png','/img/2024.1.7/functionInBodyEn.png','/img/2024.1.7/functionConfig.png']" />
 
-Path：`Project Global Config -> Functions`
+Path:`Project Global Config -> Functions`
 
 Use `{{$functionName}}` to replace the fixed value. ==Methods must be paramaterless==, otherwise it won't work.
 

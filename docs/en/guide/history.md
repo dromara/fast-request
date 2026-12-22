@@ -1356,7 +1356,7 @@ Add `Enter` key listener to url field that can send the request.
 ![projectLevelDomainConfig](/img/2023.1.1/projectLevelDomainConfig_en.png "Domain config")
 
 ![projectLevelDomainDialog](/img/2023.1.1/projectLevelDomainDialog_en.png "Domain list")
-Supports fast config domain directly from the `yml` or `properties` file，for more detail, please see [<ColorIcon icon="domainConfig" /> Project-level domain config](./features/projectLevelDomainConfig.md)
+Supports fast config domain directly from the `yml` or `properties` file, for more detail, please see [<ColorIcon icon="domainConfig" /> Project-level domain config](./features/projectLevelDomainConfig.md)
 :::
 
 ::: hint Icon alignment <Badge vertical="top" text="Optimization" type="info"/>
@@ -2221,7 +2221,7 @@ Hover the mouse to display the doc of the api
 ```
 Scenes:Multi-module projects such as SpringBoot have different header parameters in different projects and different environments.
 In order to quickly switch headers, header grouping is coming.
-Operation method：
+Operation method:
 1.Modify in the headers group, constraint: the input value must be in standard json format
 2.Switch the environment or project name directly, and then enter the corresponding key and value values in the headers form
 ```
