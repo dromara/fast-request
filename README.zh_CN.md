@@ -1,5 +1,6 @@
 # Restful Fast Request
 
+- [English](./README.md)
 - Version before v2022.1.4
 
 <a href="https://www.jetbrains.com"><img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.svg" width="10%" /></a>
@@ -101,7 +102,7 @@
 [plugin-img]: https://img.shields.io/badge/plugin-Restful_Fast_Request-x.svg?logo=IntelliJ%20IDEA
 
 ## 文档优化
-欢迎开发者帮忙优化文档内容 [api-buddy.cn](api-buddy.cn)，文档所有代码在 [docs](./docs) 目录下，由 [vuepress-theme-hope](https://theme-hope.vuejs.press/zh/) 主题实现。
+欢迎开发者帮忙优化文档内容 [api-buddy.cn](https://api-buddy.cn)，文档所有代码在 [docs](./docs) 目录下，由 [vuepress-theme-hope](https://theme-hope.vuejs.press/zh/) 主题实现。
 
 [运行环境](https://theme-hope.vuejs.press/zh/get-started/env.html)建议 
 
