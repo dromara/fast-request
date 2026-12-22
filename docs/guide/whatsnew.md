@@ -456,7 +456,7 @@ important: <Badge text="重要功能" type="important"/> <span>&nbsp;&nbsp;&nbsp
 
 ## v2022.2.4.1 <Badge text="免费试用" type="tip"/>
 
-- <Badge text="修复小屏EUAL协议无法显示同意按钮" type="danger"/>
+- <Badge text="修复小屏EULA协议无法显示同意按钮" type="danger"/>
 
 ## v2022.2.4 <Badge text="免费试用" type="tip"/>
 
