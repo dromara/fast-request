@@ -88,23 +88,30 @@ more flexible.And it integrates additional features such as search, Postman inte
 ![](./screenshot/download.png)
 
 ## Documentation Optimization
-We welcome developers to help optimize the documentation content [api-buddy.com](https://api-buddy.com). All code for the documentation is located in the [docs](./docs) directory, implemented using the [vuepress-theme-hope](https://theme-hope.vuejs.press/zh/) theme.
 
-[Recommended Environment](https://theme-hope.vuejs.press/get-started/env.html):
+We welcome contributions to the documentation at [api-buddy.com](https://api-buddy.com/en/). The source is in [docs](./docs) and uses [vuepress-theme-hope](https://theme-hope.vuejs.press/). Chinese pages are in `docs/`, and their English counterparts are in `docs/en/`. Update both versions when changing shared instructions.
 
+Use the same environment as the [documentation CI workflow](./.github/workflows/docs-test.yml):
+
+- Node.js 22
+- pnpm 10.5.2, as pinned in [package.json](./package.json)
+
+Run the following commands from the repository root to install dependencies and preview the documentation:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm docs:dev
 ```
-Node version: >20  
-PNPM >= 10.5.2  
-```  
 
-To run the theme:
+Open the local URL printed in the terminal. Stop the preview with `Ctrl+C`.
 
+Before opening a pull request, run the same build check as CI:
+
+```sh
+pnpm docs:build
 ```
-pnpm i  
-pnpm docs:dev  
-```  
 
-After successful execution, you can check the access port in the logs (e.g., `localhost:8080`).
+The generated site is written to `docs/.vuepress/dist/`. Do not include generated files in the pull request.
 
 [latest-release]: https://github.com/dromara/fast-request/releases/latest
 [plugin]: https://plugins.jetbrains.com/plugin/16988
