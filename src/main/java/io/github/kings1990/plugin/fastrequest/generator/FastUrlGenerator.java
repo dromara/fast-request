@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 public abstract class FastUrlGenerator {
+    private static final Pattern TYPE_SEPARATOR_PATTERN = Pattern.compile("<|>|[|]");
     public abstract String generate(PsiElement psiElement);
 
     /**
@@ -78,7 +79,7 @@ public abstract class FastUrlGenerator {
     public abstract String getMethodType(PsiMethod psiMethod);
 
     public boolean judgeIgnore(List<String> ignoreList, String canonicalText) {
-        List<String> allTypeList = Splitter.on(Pattern.compile("<|>|[|]")).trimResults().omitEmptyStrings().splitToList(canonicalText);
+        List<String> allTypeList = Splitter.on(TYPE_SEPARATOR_PATTERN).trimResults().omitEmptyStrings().splitToList(canonicalText);
         return allTypeList.stream().anyMatch(ignoreList::contains);
     }
 }
