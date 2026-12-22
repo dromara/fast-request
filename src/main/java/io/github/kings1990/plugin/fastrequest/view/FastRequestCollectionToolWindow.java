@@ -20,7 +20,6 @@
 package io.github.kings1990.plugin.fastrequest.view;
 
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.google.common.collect.ImmutableMap;
 import com.intellij.icons.AllIcons;
@@ -522,12 +521,8 @@ public class FastRequestCollectionToolWindow extends SimpleToolWindowPanel {
                 }
                 FastRequestConfiguration config = FastRequestComponent.getInstance().getState();
                 assert config != null;
-                List<DataMapping> globalHeaderList = config.getGlobalHeaderList();
-                List<DataMapping> globalHeaderListNew = JSONArray.parseArray(JSON.toJSONString(globalHeaderList), DataMapping.class);
-                globalHeaderListNew.removeIf(q->headerParamsKeyValueList.stream().anyMatch(p->p.getType().equals(q.getType())));
-                headerParamsKeyValueList.addAll(globalHeaderListNew);
-
-                PostmanCollection postmanCollection = PostmanExportUtil.getPostmanCollection(headerParamsKeyValueList,rootDetail,myProject.getName());
+                PostmanCollection postmanCollection = PostmanExportUtil.getPostmanCollection(
+                        headerParamsKeyValueList, config.getGlobalHeaderList(), rootDetail, myProject.getName());
                 ExporterToTextFile exporterToTextFile = new ExporterToTextFile(){
 
                     @Override

@@ -19,12 +19,15 @@
 
 package io.github.kings1990.plugin.fastrequest.util;
 
+import cn.hutool.core.net.url.UrlQuery;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -53,6 +56,66 @@ public class UrlUtil {
             params.add(new ParamKeyValue(pair[0], value, 2, TypeUtil.calcTypeByStringValue(value)));
         }
         return params;
+    }
+
+    public static String formatParamText(List<ParamKeyValue> rows) {
+        return formatParamText(rows, false);
+    }
+
+    public static String restoreParamText(String saved, List<ParamKeyValue> rows) {
+        // Older collections stored a blank placeholder for each disabled row.
+        return formatParamText(rows, true).equals(saved) ? formatParamText(rows) : saved;
+    }
+
+    private static String formatParamText(List<ParamKeyValue> rows, boolean includeDisabled) {
+        StringJoiner text = new StringJoiner("\n&");
+        for (ParamKeyValue row : rows) {
+            if (row.getEnabled() || includeDisabled) {
+                String key = row.getCustomFlag() == 2 ? row.getKey() + "=" : "";
+                text.add(row.getEnabled() ? key + row.getValue() : key);
+            }
+        }
+        return text.toString();
+    }
+
+    public static List<ParamKeyValue> applyParamText(String text, List<ParamKeyValue> rows) {
+        if (text.equals(formatParamText(rows))) {
+            return rows;
+        }
+        List<ParamKeyValue> edited = parseParamText(text);
+        // Disabled rows are hidden in Text but must remain available in Table.
+        for (int i = 0; i < rows.size(); i++) {
+            ParamKeyValue row = rows.get(i);
+            if (!row.getEnabled()) {
+                edited.add(Math.min(i, edited.size()), row);
+            }
+        }
+        return edited;
+    }
+
+    static String buildQuery(List<ParamKeyValue> params) {
+        UrlQuery query = new UrlQuery();
+        for (ParamKeyValue param : params) {
+            if (param.getEnabled()) {
+                query.add(param.getKey(), param.getValue());
+            }
+        }
+        return query.build(StandardCharsets.UTF_8);
+    }
+
+    public static String appendQuery(String url, List<ParamKeyValue> params) {
+        String query = buildQuery(params);
+        if (query.isEmpty()) {
+            return url;
+        }
+        int fragment = url.indexOf('#');
+        String base = fragment < 0 ? url : url.substring(0, fragment);
+        int start = base.indexOf('?');
+        String separator = "?";
+        if (start >= 0) {
+            separator = start == base.length() - 1 || base.endsWith("&") ? "" : "&";
+        }
+        return base + separator + query + url.substring(base.length());
     }
 
     public static boolean isURL(String url) {
