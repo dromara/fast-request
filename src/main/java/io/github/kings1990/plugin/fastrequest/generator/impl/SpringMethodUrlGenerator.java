@@ -25,7 +25,6 @@ import com.intellij.openapi.module.ModuleUtil;
 import com.intellij.psi.*;
 import com.intellij.psi.impl.source.PsiClassReferenceType;
 import com.intellij.psi.impl.source.PsiMethodImpl;
-import com.intellij.psi.impl.source.tree.java.PsiReferenceExpressionImpl;
 import com.intellij.psi.javadoc.PsiDocComment;
 import com.intellij.psi.javadoc.PsiDocToken;
 import com.intellij.psi.util.PsiUtil;
@@ -136,38 +135,41 @@ public class SpringMethodUrlGenerator extends FastUrlGenerator {
         if (annotationRequestMapping == null) {
             return StringUtils.EMPTY;
         }
-        //默认取value,再取path
-        PsiAnnotationMemberValue value = annotationRequestMapping.findDeclaredAttributeValue("value");
-        value = value != null ? value : annotationRequestMapping.findDeclaredAttributeValue("path");
+        return resolveMappingPath(annotationRequestMapping);
+    }
+
+    /**
+     * 解析注解上声明的路径，优先使用 {@code value}，未声明时再读取 {@code path}。
+     * 支持单个字符串、字符串数组（取第一个元素）以及常量引用。
+     */
+    private String resolveMappingPath(PsiAnnotation annotation) {
+        PsiAnnotationMemberValue value = annotation.findDeclaredAttributeValue("value");
+        value = value != null ? value : annotation.findDeclaredAttributeValue("path");
         if (value == null) {
             return StringUtils.EMPTY;
         }
 
         String url;
-        if(value instanceof PsiReferenceExpression){
-            PsiField psiField = (PsiField) ((PsiReferenceExpression)value).resolve();
-            url = psiField == null ? "" : psiField.getInitializer() == null? "" : psiField.getInitializer().getText();
-        } else if(value instanceof PsiArrayInitializerMemberValue){
+        if (value instanceof PsiArrayInitializerMemberValue) {
             PsiAnnotationMemberValue[] initializers = ((PsiArrayInitializerMemberValue) value).getInitializers();
-            if(initializers.length > 0){
-                PsiAnnotationMemberValue initializer = ((PsiArrayInitializerMemberValue) value).getInitializers()[0];
-                if(initializer instanceof PsiReferenceExpression){
-                    PsiField psiField = (PsiField) ((PsiReferenceExpression)initializer).resolve();
-                    url = psiField == null ? "" : psiField.getInitializer() == null? "" : psiField.getInitializer().getText();
-                } else {
-                    url = initializer.getText();
-                }
-            } else {
-                url = "";
-            }
+            url = initializers.length > 0 ? resolveMappingPathValue(initializers[0]) : "";
         } else {
-            url = value.getText();
+            url = resolveMappingPathValue(value);
         }
         List<DataMapping> urlReplaceMappingList = config.getUrlReplaceMappingList();
         for (DataMapping dataMapping : urlReplaceMappingList) {
             url = url.replace(dataMapping.getType(), dataMapping.getValue());
         }
         return url.replace("\"", "");
+    }
+
+    private String resolveMappingPathValue(PsiAnnotationMemberValue value) {
+        if (value instanceof PsiReferenceExpression) {
+            PsiElement resolved = ((PsiReferenceExpression) value).resolve();
+            PsiField psiField = resolved instanceof PsiField ? (PsiField) resolved : null;
+            return psiField == null || psiField.getInitializer() == null ? "" : psiField.getInitializer().getText();
+        }
+        return value.getText();
     }
 
     /**
@@ -184,29 +186,11 @@ public class SpringMethodUrlGenerator extends FastUrlGenerator {
         if (containingClass == null) {
             return StringUtils.EMPTY;
         }
-        PsiAnnotation annotationMapping = containingClass.getAnnotation(mapping);;
-
+        PsiAnnotation annotationMapping = containingClass.getAnnotation(mapping);
         if (annotationMapping == null) {
             return StringUtils.EMPTY;
         }
-        PsiAnnotationMemberValue value = annotationMapping.findDeclaredAttributeValue("value");
-        value = value != null ? value : annotationMapping.findDeclaredAttributeValue("path");
-        if (value == null) {
-            return StringUtils.EMPTY;
-        }
-        String classUrl;
-        if(value instanceof PsiReferenceExpression){
-            PsiField psiField = (PsiField) ((PsiReferenceExpressionImpl)value).resolve();
-            classUrl = psiField == null ? "" : psiField.getInitializer() == null? "" : psiField.getInitializer().getText();
-        } else {
-            classUrl = value.getText();
-        }
-
-        List<DataMapping> urlReplaceMappingList = config.getUrlReplaceMappingList();
-        for (DataMapping dataMapping : urlReplaceMappingList) {
-            classUrl = classUrl.replace(dataMapping.getType(),dataMapping.getValue());
-        }
-        return classUrl.replace("\"", "");
+        return resolveMappingPath(annotationMapping);
     }
 
     public List<ParamNameType> getMethodBodyParamList(PsiMethod psiMethod) {
