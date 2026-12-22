@@ -109,15 +109,15 @@ public class BodyParamParse extends AbstractParamParse {
             //默认的数据映射解析参数
             dataMapping = defaultDataMappingList.stream().filter(q -> finalType.equals(q.getType())).findFirst().orElse(null);
             if (dataMapping != null) {
-                Object value = dataMapping.getValue();
                 String defaultType = dataMapping.getType();
-                String targetType =  ("boolean".equals(defaultType) ||"java.lang.Boolean".equals(defaultType))?TypeUtil.Type.Boolean.name():TypeUtil.Type.Number.name();
+                Object value = KV.normalTypes.getOrDefault(defaultType, dataMapping.getValue());
+                String targetType = TypeUtil.calcType(defaultType);
                 if (arrayFlag || listFlag) {
                     ParamKeyValue paramKeyValue = new ParamKeyValue("", value, 2, targetType);
                     ParamKeyValue p = new ParamKeyValue("", Lists.newArrayList(paramKeyValue), 2, "Array");
                     nameValueMap.put(name, p);
                 } else {
-                    nameValueMap.put(name, new ParamKeyValue(name, StringUtils.randomString(name, randomStringDelimiter, randomStringLength, randomStringStrategy), 2, targetType));
+                    nameValueMap.put(name, new ParamKeyValue(name, value, 2, targetType));
                 }
                 continue;
             }
