@@ -241,8 +241,7 @@ public class SpringMethodUrlGenerator extends FastUrlGenerator {
                     //PathVariable  RequestParam
                     Integer parseType = config.getParseType();
                     if (parseType == 1 || parseType == 2) {
-                        PsiAnnotationMemberValue value = annotation.findDeclaredAttributeValue("value");
-                        String name = value == null ? param.getName() : value.getText().replace("\"", "");
+                        String name = resolveParamName(annotation, param);
                         ParamNameType paramNameType = new ParamNameType(name, param.getType().getCanonicalText(), psiClass, parseType, param.getType());
                         result.add(paramNameType);
                         parseFlag = true;
@@ -259,6 +258,42 @@ public class SpringMethodUrlGenerator extends FastUrlGenerator {
             }
         }
         return result;
+    }
+
+    /**
+     * 解析 @RequestParam / @PathVariable 的参数名。
+     * Spring 中 name 与 value 互为别名，优先使用 name，未声明时回退到 Java 形参名。
+     * 支持字符串常量引用。
+     */
+    private String resolveParamName(PsiAnnotation annotation, PsiParameter param) {
+        PsiAnnotationMemberValue value = annotation.findDeclaredAttributeValue("name");
+        if (value == null) {
+            value = annotation.findDeclaredAttributeValue("value");
+        }
+        if (value == null) {
+            return param.getName();
+        }
+        String name = resolveAnnotationStringValue(value);
+        return StringUtils.isBlank(name) ? param.getName() : name;
+    }
+
+    /**
+     * 将注解成员值解析为字符串，支持字面量与常量引用。
+     */
+    private String resolveAnnotationStringValue(PsiElement value) {
+        if (value instanceof PsiReferenceExpression) {
+            PsiElement resolved = ((PsiReferenceExpression) value).resolve();
+            if (resolved instanceof PsiField) {
+                PsiExpression initializer = ((PsiField) resolved).getInitializer();
+                return initializer == null ? StringUtils.EMPTY : resolveAnnotationStringValue(initializer);
+            }
+            return StringUtils.EMPTY;
+        }
+        if (value instanceof PsiLiteralExpression) {
+            Object literalValue = ((PsiLiteralExpression) value).getValue();
+            return literalValue == null ? StringUtils.EMPTY : String.valueOf(literalValue);
+        }
+        return value.getText().replace("\"", "");
     }
 
     public String getMethodType(PsiMethod psiMethod) {
