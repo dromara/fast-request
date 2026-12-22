@@ -20,17 +20,21 @@
 package io.github.kings1990.plugin.fastrequest.util;
 
 import com.intellij.psi.PsiAnnotation;
+import com.intellij.psi.PsiClass;
 import com.intellij.psi.PsiMethod;
 import io.github.kings1990.plugin.fastrequest.config.Constant;
 
 public class FrPsiUtil {
 
     public static Constant.FrameworkType calcFrameworkType(PsiMethod psiMethod) {
-        PsiAnnotation jaxRsAnno = psiMethod.getAnnotation(Constant.JaxRsMappingConfig.PATH.getCode());
-        if (jaxRsAnno != null) {
+        String pathAnnotation = Constant.JaxRsMappingConfig.PATH.getCode();
+        if (psiMethod.getAnnotation(pathAnnotation) != null) {
             return Constant.FrameworkType.JAX_RS;
-        } else {
-            return Constant.FrameworkType.SPRING;
         }
+        PsiClass containingClass = psiMethod.getContainingClass();
+        if (containingClass != null && containingClass.getAnnotation(pathAnnotation) != null) {
+            return Constant.FrameworkType.JAX_RS;
+        }
+        return Constant.FrameworkType.SPRING;
     }
 }
