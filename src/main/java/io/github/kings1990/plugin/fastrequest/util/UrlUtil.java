@@ -52,7 +52,7 @@ public class UrlUtil {
         }
         for (String param : text.split("&")) {
             String[] pair = param.split("=", 2);
-            String value = pair.length == 2 ? pair[1].replace("\n", "") : "";
+            String value = pair.length == 2 ? pair[1].replace("\r", "").replace("\n", "") : "";
             params.add(new ParamKeyValue(pair[0], value, 2, TypeUtil.calcTypeByStringValue(value)));
         }
         return params;

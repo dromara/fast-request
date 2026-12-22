@@ -27,7 +27,7 @@ class UrlUtilTest {
 
     @Test
     void preservesEmptyValuesAndTypeInference() {
-        List<ParamKeyValue> params = UrlUtil.parseParamText("empty=&flag&count=2\n&active=true");
+        List<ParamKeyValue> params = UrlUtil.parseParamText("empty=&flag&count=2\r\n&active=true");
         assertEquals("", params.get(0).getValue());
         assertEquals("", params.get(1).getValue());
         assertEquals("Number", params.get(2).getType());
