@@ -58,7 +58,7 @@ public class BodyParamParse extends AbstractParamParse {
             }
             boolean listFlag = CollectionUtils.isCollectionClassOrInterface(paramNameType.getPsiType());
             if(listFlag){
-                type = type.substring(type.indexOf("<") + 1, type.indexOf(">"));
+                type = getCollectionElementType(type);
             }
             String name = paramNameType.getName();
             if ("java.lang.String".equals(type)) {
