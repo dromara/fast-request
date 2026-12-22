@@ -1,3 +1,18 @@
+.item button.title {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+}
+
+.item button.title:focus-visible {
+  outline: 2px solid #096b49;
+  outline-offset: -3px;
+}
+
 .image-container {
   display: block;
   box-sizing: border-box;
