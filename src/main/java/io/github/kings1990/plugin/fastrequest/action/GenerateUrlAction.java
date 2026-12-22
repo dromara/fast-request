@@ -33,23 +33,37 @@ import io.github.kings1990.plugin.fastrequest.configurable.ConfigChangeNotifier;
 import io.github.kings1990.plugin.fastrequest.service.GeneratorUrlService;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * 根据当前选中的代码元素生成请求 URL 的动作。
+ * 执行后会生成 URL、打开 Fast Request 工具窗口并通知参数变更。
+ */
 public class GenerateUrlAction extends AnAction {
 
+    /**
+     * 执行动作：读取项目与选中的 PSI 元素，生成请求 URL，
+     * 激活工具窗口并发布参数变更消息。
+     *
+     * @param anActionEvent 动作事件，用于获取当前项目及选中的元素
+     */
     @Override
     public void actionPerformed(@NotNull AnActionEvent anActionEvent) {
+        // 获取当前项目，项目不存在时直接返回
         Project project = anActionEvent.getData(LangDataKeys.PROJECT);
         if (project == null) {
             return;
         }
+        // 获取 URL 生成服务
         GeneratorUrlService generatorUrlService = ApplicationManager.getApplication().getService(GeneratorUrlService.class);
+        // 获取当前选中的 PSI 元素（如 Controller 方法）
         PsiElement psiElement = anActionEvent.getData(LangDataKeys.PSI_ELEMENT);
         if (psiElement == null || psiElement.getNode() == null) {
             return;
         }
 
+        // 根据选中元素生成请求 URL
         generatorUrlService.generate(psiElement);
 
-        //打开工具窗口
+        // 打开工具窗口
         ToolWindow fastRequestToolWindow = ToolWindowManager.getInstance(project).getToolWindow("Fast Request");
         if(fastRequestToolWindow != null && !fastRequestToolWindow.isActive()){
             fastRequestToolWindow.activate(null);
@@ -58,7 +72,7 @@ public class GenerateUrlAction extends AnAction {
             fastRequestToolWindow.getContentManager().setSelectedContent(content);
         }
 
-        //send message to change param
+        // 向消息总线发送参数变更通知，刷新相关配置
         MessageBus messageBus = project.getMessageBus();
         messageBus.connect();
         ConfigChangeNotifier configChangeNotifier = messageBus.syncPublisher(ConfigChangeNotifier.PARAM_CHANGE_TOPIC);
