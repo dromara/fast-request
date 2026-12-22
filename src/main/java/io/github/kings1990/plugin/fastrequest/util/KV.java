@@ -26,7 +26,6 @@ import com.google.gson.GsonBuilder;
 import com.intellij.psi.*;
 import com.intellij.psi.javadoc.PsiDocComment;
 import com.intellij.psi.javadoc.PsiDocToken;
-import com.intellij.psi.util.PsiTypesUtil;
 import com.intellij.psi.util.PsiUtil;
 import com.siyeh.ig.psiutils.CollectionUtils;
 import io.github.kings1990.plugin.fastrequest.config.FastRequestComponent;
@@ -35,23 +34,42 @@ import io.github.kings1990.plugin.fastrequest.model.FastRequestConfiguration;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.*;
 import java.util.*;
-
+import java.util.function.Function;
 
 public class KV<K, V> extends LinkedHashMap<K, V> {
-    public static Map<String, Object> normalTypes = new HashMap<>();
-    private static int randomStringLength;
-    private static String randomStringStrategy;
-    private static String randomStringDelimiter;
-    private static final String pattern = "yyyy-MM-dd HH:mm:ss";
-    private static final DateTimeFormatter df = DateTimeFormatter.ofPattern(pattern);
+    private static final String STRING = "java.lang.String";
+    private static final String MULTIPART_FILE = "org.springframework.web.multipart.MultipartFile";
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
+    private static final Gson GSON = new Gson();
+    private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    public static volatile Map<String, Object> normalTypes;
+    private static Function<String, String> stringGenerator;
+
+    // 兼容旧版调用方，字段解析已不再读写这些全局状态。
+    @Deprecated
     public static Tree<String> root = new Tree<>();
+    @Deprecated
     public static Map<String, Integer> parseCount = new HashMap<>();
+    @Deprecated
     public static Map<String, Integer> parseListEntityCount = new HashMap<>();
+    @Deprecated
     public static Map<String, Integer> parseArrayEntityCount = new HashMap<>();
 
+    static {
+        changeConfig();
+    }
+
+    /**
+     * 重置旧版解析缓存，每次调用 {@link #getFields} 已独立处理循环引用。
+     */
     public static void reset() {
         root = new Tree<>();
         parseCount = new HashMap<>();
@@ -59,297 +77,306 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
         parseArrayEntityCount = new HashMap<>();
     }
 
-    static {
+    /**
+     * 按配置中的类型名更新默认值和字符串生成规则。
+     */
+    public static synchronized void changeConfig() {
+        FastRequestConfiguration config = Objects.requireNonNull(FastRequestComponent.getInstance().getState());
+        Map<String, Object> defaults = new HashMap<>();
+        for (DataMapping mapping : config.getDefaultDataMappingList()) {
+            defaults.put(mapping.getType(), convertDefaultValue(mapping.getType(), mapping.getValue()));
+        }
+        defaults.put(STRING, "");
 
-        FastRequestConfiguration config = FastRequestComponent.getInstance().getState();
-        assert config != null;
-        changeConfig();
-        randomStringLength = config.getRandomStringLength();
-        randomStringStrategy = config.getRandomStringStrategy();
-        randomStringDelimiter = config.getRandomStringDelimiter();
-
-        normalTypes.put("java.lang.String", "");
-
+        int length = config.getRandomStringLength();
+        String strategy = config.getRandomStringStrategy();
+        String delimiter = config.getRandomStringDelimiter();
+        stringGenerator = name -> StringUtils.randomString(name, delimiter, length, strategy);
+        normalTypes = defaults;
     }
 
-    public static void changeConfig(){
-        FastRequestConfiguration config = FastRequestComponent.getInstance().getState();
-        assert config != null;
-        List<DataMapping> defaultDataMappingList = config.getDefaultDataMappingList();
-        normalTypes.put("byte", Byte.parseByte(defaultDataMappingList.get(0).getValue()));
-        normalTypes.put("java.lang.Byte", Byte.parseByte(defaultDataMappingList.get(1).getValue()));
-        normalTypes.put("short", Short.parseShort(defaultDataMappingList.get(2).getValue()));
-        normalTypes.put("java.lang.Short", Short.parseShort(defaultDataMappingList.get(3).getValue()));
-        normalTypes.put("int", Integer.parseInt(defaultDataMappingList.get(4).getValue()));
-        normalTypes.put("java.lang.Integer", Integer.parseInt(defaultDataMappingList.get(5).getValue()));
-        normalTypes.put("long", Long.parseLong(defaultDataMappingList.get(6).getValue()));
-        normalTypes.put("java.lang.Long", Long.parseLong(defaultDataMappingList.get(7).getValue()));
-        normalTypes.put("char", defaultDataMappingList.get(8).getValue());
-        normalTypes.put("java.lang.Character", defaultDataMappingList.get(9).getValue());
-        normalTypes.put("float", Float.parseFloat(defaultDataMappingList.get(10).getValue()));
-        normalTypes.put("java.lang.Float", Float.parseFloat(defaultDataMappingList.get(11).getValue()));
-        normalTypes.put("double", Double.parseDouble(defaultDataMappingList.get(12).getValue()));
-        normalTypes.put("java.lang.Double", Double.parseDouble(defaultDataMappingList.get(13).getValue()));
-        normalTypes.put("boolean", Boolean.parseBoolean(defaultDataMappingList.get(14).getValue()));
-        normalTypes.put("java.lang.Boolean", Boolean.parseBoolean(defaultDataMappingList.get(15).getValue()));
-        normalTypes.put("java.math.BigDecimal", new BigDecimal(defaultDataMappingList.get(16).getValue()));
-
-        randomStringLength = config.getRandomStringLength();
-        randomStringStrategy = config.getRandomStringStrategy();
-        randomStringDelimiter = config.getRandomStringDelimiter();
+    /**
+     * 将配置文本转换为参数值，保留设置界面允许留空的包装类型。
+     *
+     * @param type {@link String} 基本类型名或引用类型全限定名
+     * @param value {@link String} 配置中的默认值
+     * @return {@link Object} 可直接用于生成请求的值
+     */
+    private static Object convertDefaultValue(String type, String value) {
+        if (value == null || (value.isBlank() && !"java.lang.Character".equals(type) && !"char".equals(type))) {
+            return "";
+        }
+        switch (type) {
+            case "byte":
+            case "java.lang.Byte":
+                return Byte.valueOf(value);
+            case "short":
+            case "java.lang.Short":
+                return Short.valueOf(value);
+            case "int":
+            case "java.lang.Integer":
+                return Integer.valueOf(value);
+            case "long":
+            case "java.lang.Long":
+                return Long.valueOf(value);
+            case "float":
+            case "java.lang.Float":
+                return Float.valueOf(value);
+            case "double":
+            case "java.lang.Double":
+                return Double.valueOf(value);
+            case "boolean":
+            case "java.lang.Boolean":
+                return Boolean.valueOf(value);
+            case "java.math.BigDecimal":
+                return new BigDecimal(value);
+            default:
+                return value;
+        }
     }
 
-    public <K, V> KV() {
+    /**
+     * 创建包含一个键值对的有序映射。
+     *
+     * @param key 初始键
+     * @param value 初始值
+     * @return {@link KV} 可继续追加参数的映射
+     */
+    public static <K, V> KV<K, V> by(K key, V value) {
+        return new KV<K, V>().set(key, value);
     }
 
-    public static <K, V> KV by(K key, V value) {
-        return new KV().set(key, value);
-    }
-
+    /**
+     * 创建空的有序映射。
+     *
+     * @return {@link KV} 可按插入顺序遍历的映射
+     */
     public static <K, V> KV<K, V> create() {
-        return new KV();
+        return new KV<>();
     }
 
-    private static boolean isNormalType(String typeName) {
-        return normalTypes.containsKey(typeName);
+    /**
+     * 按字段顺序生成请求参数，同一次解析共用配置和时间。
+     *
+     * @param psiClass {@link PsiClass} 请求参数对应的类
+     * @return {@link KV} 字段名与参数的映射，未解析到类时返回空映射
+     */
+    public static KV<String, ParamKeyValue> getFields(PsiClass psiClass) {
+        return psiClass == null ? create() : new FieldParser().parse(psiClass);
     }
 
-    public static KV getFields(PsiClass psiClass) {
-        normalTypes.put("java.util.Date", df.format(LocalDateTime.now()));
-        normalTypes.put("java.sql.Date", df.format(LocalDateTime.now()));
-        normalTypes.put("java.sql.Timestamp", System.currentTimeMillis());
-        normalTypes.put("java.time.LocalDate", LocalDate.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
-        normalTypes.put("java.time.LocalTime", LocalTime.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
-        normalTypes.put("java.time.LocalDateTime", LocalDateTime.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
-        normalTypes.put("java.time.YearMonth", YearMonth.now(ZoneId.of(JSON.defaultTimeZone.getID())).toString());
+    private static final class FieldParser {
+        private final Map<String, Object> defaults;
+        private final Function<String, String> generateString;
+        private final Deque<PsiClass> ancestors = new ArrayDeque<>();
 
+        private FieldParser() {
+            synchronized (KV.class) {
+                defaults = new HashMap<>(normalTypes);
+                generateString = stringGenerator;
+            }
+            Instant now = Instant.now();
+            String date = DATE_FORMAT.format(now);
+            LocalDateTime local = LocalDateTime.ofInstant(now, JSON.defaultTimeZone.toZoneId());
+            defaults.put("java.util.Date", date);
+            defaults.put("java.sql.Date", date);
+            defaults.put("java.sql.Timestamp", now.toEpochMilli());
+            defaults.put("java.time.LocalDate", local.toLocalDate().toString());
+            defaults.put("java.time.LocalTime", local.toLocalTime().toString());
+            defaults.put("java.time.LocalDateTime", local.toString());
+            defaults.put("java.time.YearMonth", YearMonth.from(local).toString());
+        }
 
-        KV kv = KV.create();
-//        KV commentKV = KV.create();
-
-
-        if (psiClass != null) {
-            String psiClassType = PsiTypesUtil.getClassType(psiClass).getCanonicalText();
-            Tree<String> parent = new Tree<>();
-            parent.setId(psiClassType);
-            parent.setName(psiClassType);
-//            if (root.getNode(psiClassType) == null) {
-//                root.addChildren(parent);
-//            }
-
-
-            for (PsiField field : psiClass.getAllFields()) {
-                PsiType type = field.getType();
-                String name = field.getName();
-                PsiDocComment docComment = field.getDocComment();
-                StringBuilder commentStringBuilder = new StringBuilder();
-                if (docComment != null) {
-                    PsiElement[] descriptionElements = docComment.getDescriptionElements();
-                    for (PsiElement descriptionElement : descriptionElements) {
-                        if (descriptionElement instanceof PsiDocToken) {
-                            commentStringBuilder.append(descriptionElement.getText());
-                        }
-                    }
+        /**
+         * 展开实例字段，顶层枚举只返回首个枚举常量。
+         *
+         * @param owner {@link PsiClass} 当前展开的类
+         * @return {@link KV} 当前层的参数
+         */
+        private KV<String, ParamKeyValue> parse(PsiClass owner) {
+            KV<String, ParamKeyValue> fields = create();
+            if (owner.isEnum()) {
+                PsiField constant = firstEnumConstant(owner);
+                if (constant != null) {
+                    String name = constant.getName();
+                    fields.put(name, new ParamKeyValue(name, name, 2, TypeUtil.Type.String.name(), commentOf(constant)));
                 }
+                return fields;
+            }
 
-                String comment = commentStringBuilder.toString().trim();
-
-                if (Objects.requireNonNull(field.getModifierList()).hasExplicitModifier(PsiModifier.STATIC)) {
-                    //fix static变量不转化
+            for (PsiField field : owner.getAllFields()) {
+                if (field.hasModifierProperty(PsiModifier.STATIC)) {
                     continue;
                 }
-                //doc comment
-//                if (field.getDocComment() != null && field.getDocComment().getText() != null) {
-//                    commentKV.set(name, field.getDocComment().getText());
-//                }
-
-                if (type instanceof PsiPrimitiveType) {       //primitive Type
-                    //基本类型
-                    Object defaultValue = getPrimitiveDefaultValue(type);
-                    ParamKeyValue paramKeyValue = new ParamKeyValue(name, defaultValue, 2, TypeUtil.calcTypeByValue(defaultValue), comment);
-                    kv.set(name, paramKeyValue);
-                } else {    //reference Type
-//                    String fieldTypeName = type.getPresentableText();
-                    String fieldTypeName = type.getCanonicalText();
-                    if (isNormalType(fieldTypeName)) {    //normal Type
-                        if ("java.lang.String".equals(fieldTypeName)) {
-                            String v = StringUtils.randomString(name,randomStringDelimiter,randomStringLength,randomStringStrategy);
-                            ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.Type.String.name(), comment);
-                            kv.set(name, paramKeyValue);
-                        } else {
-                            Object v = normalTypes.get(fieldTypeName);
-                            ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.calcTypeByValue(v), comment);
-                            kv.set(name, paramKeyValue);
-                        }
-
-                    } else if (type instanceof PsiArrayType) {   //数组
-                        PsiType deepType = type.getDeepComponentType();
-                        ArrayList list = new ArrayList<>();
-//                        String deepTypeName = deepType.getPresentableText();
-                        String deepTypeName = deepType.getCanonicalText();
-                        if (deepType instanceof PsiPrimitiveType) {
-                            Object defaultValue = getPrimitiveDefaultValue(deepType);
-                            ParamKeyValue paramKeyValue = new ParamKeyValue("", defaultValue, 2, TypeUtil.calcTypeByValue(defaultValue), comment);
-                            list.add(paramKeyValue);
-                        } else if (isNormalType(deepTypeName)) {
-                            if ("java.lang.String".equals(deepTypeName)) {
-                                String v = StringUtils.randomString(name, randomStringDelimiter, randomStringLength, randomStringStrategy);
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.Type.String.name(), comment);
-                                list.add(paramKeyValue);
-                            } else {
-                                Object v = normalTypes.get(deepTypeName);
-                                ParamKeyValue paramKeyValue = new ParamKeyValue(name, v, 2, TypeUtil.calcTypeByValue(v), comment);
-                                list.add(paramKeyValue);
-                            }
-                        } else if ("org.springframework.web.multipart.MultipartFile".equals(deepTypeName)) {
-                            ParamKeyValue paramKeyValue = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);
-                            list.add(paramKeyValue);
-                        } else {
-                            PsiClass psiClassInArray = PsiUtil.resolveClassInType(deepType);
-                            String canonicalText = PsiTypesUtil.getClassType(psiClassInArray).getCanonicalText();
-                            String key = canonicalText + ":" + name;
-                            if (parseArrayEntityCount.get(key) == null) {
-                                parseArrayEntityCount.put(key, 1);
-                            } else {
-                                parseArrayEntityCount.put(key, 2);
-                            }
-                            if (parseArrayEntityCount.get(key) > 1) {
-                                continue;
-                            }
-                            list.add(getFields(psiClassInArray));
-                        }
-                        ParamKeyValue paramKeyValue = new ParamKeyValue(name, list, 2, TypeUtil.Type.Array.name(), comment);
-                        kv.set(name, paramKeyValue);
-                    } else if (CollectionUtils.isCollectionClassOrInterface(type)) {   //list type
-                        PsiType iterableType = PsiUtil.extractIterableTypeParameter(type, false);
-                        //无泛型指定
-                        if (iterableType == null) {
-                            continue;
-                        }
-                        PsiClass iterableClass = PsiUtil.resolveClassInClassTypeOnly(iterableType);
-                        ArrayList list = new ArrayList<>();
-                        String classTypeName = iterableClass.getQualifiedName();
-
-                        if (isNormalType(classTypeName)) {
-                            ParamKeyValue paramKeyValue;
-                            if ("java.lang.String".equals(classTypeName) || "String".equals(classTypeName)) {
-                                String v = StringUtils.randomString(name, randomStringDelimiter, randomStringLength, randomStringStrategy);
-                                paramKeyValue = new ParamKeyValue("", v, 2, TypeUtil.Type.String.name(), comment);
-                                list.add(paramKeyValue);
-                            } else {
-                                Object v = normalTypes.get(classTypeName);
-                                paramKeyValue = new ParamKeyValue("", v, 2, TypeUtil.calcTypeByValue(v), comment);
-                                list.add(paramKeyValue);
-                            }
-                            kv.set(name, new ParamKeyValue(name, list, 2, TypeUtil.Type.Array.name(), comment));
-                        } else if("org.springframework.web.multipart.MultipartFile".equals(classTypeName)){
-                            ParamKeyValue paramKeyValue = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);
-                            list.add(paramKeyValue);
-                            kv.set(name, new ParamKeyValue(name, list, 2, TypeUtil.Type.Array.name(), comment));
-                        } else {
-                            String canonicalText = PsiTypesUtil.getClassType(iterableClass).getCanonicalText();
-                            String key = canonicalText + ":" + name;
-                            if (parseListEntityCount.get(key) == null) {
-                                parseListEntityCount.put(key, 1);
-                            } else {
-                                parseListEntityCount.put(key, 2);
-                            }
-                            if (parseListEntityCount.get(key) > 1) {
-                                continue;
-                            }
-                            list.add(getFields(iterableClass));
-                            ParamKeyValue paramKeyValue = new ParamKeyValue(name, list, 2, TypeUtil.Type.Array.name(), comment);
-                            kv.set(name, paramKeyValue);
-                        }
-                    }  else if("org.springframework.web.multipart.MultipartFile".equals(fieldTypeName)){
-                        //文件上传
-                        ParamKeyValue paramKeyValue = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);
-                        kv.set(name, paramKeyValue);
-                    } else if (PsiUtil.resolveClassInClassTypeOnly(type).isEnum()) { //enum
-                        String value = null;
-                        PsiField[] fieldList = PsiUtil.resolveClassInClassTypeOnly(type).getFields();
-                        if (fieldList != null && fieldList.length > 0) {
-                            for (PsiField f : fieldList) {
-                                if (f instanceof PsiEnumConstant) {
-                                    value = f.getName();
-                                    break;
-                                }
-                            }
-                        }
-                        PsiClass psiClassDeep = PsiUtil.resolveClassInClassTypeOnly(PsiTypesUtil.getClassType(psiClass).getDeepComponentType());
-                        boolean outIsEnum = psiClassDeep != null && psiClassDeep.isEnum();
-                        ParamKeyValue paramKeyValue = new ParamKeyValue(name, value, 2, TypeUtil.Type.String.name(), comment);
-                        kv.set(name, paramKeyValue);
-                        if (outIsEnum) {
-                            //最外层参数直接是enum
-                            break;
-                        }
-                    } else {    //class type
-                        String canonicalText = type.getCanonicalText();
-                        Tree<String> child = new Tree<>();
-                        child.setId(canonicalText);
-                        child.setName(canonicalText);
-                        child.setParentId(psiClassType);
-                        if (canonicalText.equals(psiClassType)) {
-                            Integer count = parseCount.get(canonicalText + ":" + name);
-                            if (count == null) {
-                                parseCount.put(canonicalText + ":" + name, 1);
-                            } else {
-                                parseCount.put(canonicalText + ":" + name, 2);
-                            }
-                        } else {
-                            Tree<String> calcParent = root.getNode(psiClassType);
-                            if (calcParent != null) {
-                                parent = calcParent;
-                            }
-                            if (parent.getNode(canonicalText) == null) {
-                                parent.addChildren(child);
-                            }
-                            List<CharSequence> parentsName = parent.getParentsName(canonicalText, false);
-                            if (parentsName.contains(canonicalText) || canonicalText.equals(parent.getParentId())) {
-                                continue;
-                            }
-                        }
-
-                        if (canonicalText.equals(psiClassType)) {
-                            if (parseCount.get(canonicalText + ":" + name) > 1) {
-                                continue;
-                            }
-                        }
-                        if (root.getNode(psiClassType) == null) {
-                            root.addChildren(parent);
-                        }
-                        KV fields = getFields(PsiUtil.resolveClassInType(type));
-                        ParamKeyValue paramKeyValue = new ParamKeyValue(name, fields, 2, TypeUtil.Type.Object.name(), comment);
-                        kv.set(name, paramKeyValue);
-                    }
+                ParamKeyValue parameter = parseField(owner, field);
+                if (parameter != null) {
+                    fields.put(field.getName(), parameter);
                 }
+            }
+            return fields;
+        }
+
+        /**
+         * 解析普通字段或容器中的一个示例元素，跳过无泛型的集合和无法解析的类型。
+         *
+         * @param owner {@link PsiClass} 当前展开的类
+         * @param field {@link PsiField} 待解析的实例字段
+         * @return {@link ParamKeyValue} 字段参数，无法展开时返回 null
+         */
+        private ParamKeyValue parseField(PsiClass owner, PsiField field) {
+            PsiType type = field.getType();
+            String typeName = type.getCanonicalText();
+            boolean array = type instanceof PsiArrayType;
+            boolean collection = !array && !defaults.containsKey(typeName)
+                    && CollectionUtils.isCollectionClassOrInterface(type);
+            if (array || collection) {
+                type = array ? type.getDeepComponentType() : PsiUtil.extractIterableTypeParameter(type, false);
+                if (type == null) {
+                    return null;
+                }
+                typeName = type.getCanonicalText();
+            }
+
+            String name = field.getName();
+            String comment = commentOf(field);
+            ParamKeyValue parameter;
+            if (defaults.containsKey(typeName)) {
+                Object value = STRING.equals(typeName) ? generateString.apply(name) : defaults.get(typeName);
+                String valueType = "".equals(value) ? TypeUtil.calcType(typeName) : TypeUtil.calcTypeByValue(value);
+                String key = collection || (array && type instanceof PsiPrimitiveType) ? "" : name;
+                parameter = new ParamKeyValue(key, value, 2, valueType, comment);
+            } else if (MULTIPART_FILE.equals(typeName)) {
+                parameter = new ParamKeyValue(name, "", 2, TypeUtil.Type.File.name(), comment);
+            } else {
+                parameter = parseReference(owner, type, name, comment);
+            }
+
+            if (parameter == null || (!array && !collection)) {
+                return parameter;
+            }
+            // 参数树要求实体元素直接存放 KV，标量元素保留类型和注释。
+            ArrayList<Object> values = new ArrayList<>(1);
+            values.add(parameter.getValue() instanceof KV<?, ?> ? parameter.getValue() : parameter);
+            return new ParamKeyValue(name, values, 2, TypeUtil.Type.Array.name(), comment);
+        }
+
+        /**
+         * 取枚举首值或展开子对象，仅沿当前路径检查循环引用。
+         *
+         * @param owner {@link PsiClass} 当前展开的类
+         * @param type {@link PsiType} 字段或容器元素的类型
+         * @param name {@link String} 字段名
+         * @param comment {@link String} 字段说明
+         * @return {@link ParamKeyValue} 引用参数，类型无法解析或指向上级类时返回 null
+         */
+        private ParamKeyValue parseReference(PsiClass owner, PsiType type, String name, String comment) {
+            PsiClass nested = PsiUtil.resolveClassInType(type);
+            if (nested == null || ancestors.contains(nested)) {
+                return null;
+            }
+            if (nested.isEnum()) {
+                PsiField constant = firstEnumConstant(nested);
+                String value = constant == null ? null : constant.getName();
+                return new ParamKeyValue(name, value, 2, TypeUtil.Type.String.name(), comment);
+            }
+
+            // 检查后再入栈，让直接自引用保留一层示例。
+            ancestors.push(owner);
+            try {
+                return new ParamKeyValue(name, parse(nested), 2, TypeUtil.Type.Object.name(), comment);
+            } finally {
+                ancestors.pop();
             }
         }
 
-        return kv;
+        /**
+         * 按声明顺序查找枚举的示例值。
+         *
+         * @param enumClass {@link PsiClass} 枚举类
+         * @return {@link PsiField} 第一个枚举常量，空枚举返回 null
+         */
+        private static PsiField firstEnumConstant(PsiClass enumClass) {
+            for (PsiField field : enumClass.getFields()) {
+                if (field instanceof PsiEnumConstant) {
+                    return field;
+                }
+            }
+            return null;
+        }
+
+        /**
+         * 提取字段文档中的描述文本。
+         *
+         * @param field {@link PsiField} 参数字段
+         * @return {@link String} 去除首尾空白的描述，无注释时为空字符串
+         */
+        private static String commentOf(PsiField field) {
+            PsiDocComment doc = field.getDocComment();
+            if (doc == null) {
+                return "";
+            }
+            StringBuilder comment = new StringBuilder();
+            for (PsiElement element : doc.getDescriptionElements()) {
+                if (element instanceof PsiDocToken) {
+                    comment.append(element.getText());
+                }
+            }
+            return comment.toString().trim();
+        }
     }
 
-    public KV set(K key, V value) {
-        super.put(key, value);
+    /**
+     * 写入或覆盖单个键的值。
+     *
+     * @param key 目标键
+     * @param value 写入的值
+     * @return {@link KV} 当前映射
+     */
+    public KV<K, V> set(K key, V value) {
+        put(key, value);
         return this;
     }
 
-    public KV set(Map map) {
-        super.putAll(map);
+    /**
+     * 合并其他映射中的键值对，同名键使用传入的值。
+     *
+     * @param map {@link Map} 待合并的键值对
+     * @return {@link KV} 当前映射
+     */
+    public KV<K, V> set(Map<? extends K, ? extends V> map) {
+        putAll(map);
         return this;
     }
 
-    public KV set(KV KV) {
-        super.putAll(KV);
+    /**
+     * 合并另一组有序参数。
+     *
+     * @param values {@link KV} 待合并的参数
+     * @return {@link KV} 当前映射
+     */
+    public KV<K, V> set(KV<? extends K, ? extends V> values) {
+        putAll(values);
         return this;
     }
 
-    public KV delete(Object key) {
-        super.remove(key);
+    /**
+     * 删除指定键及其对应的值。
+     *
+     * @param key {@link Object} 待删除的键
+     * @return {@link KV} 当前映射
+     */
+    public KV<K, V> delete(Object key) {
+        remove(key);
         return this;
     }
 
+    /**
+     * 按调用方指定的类型读取值。
+     *
+     * @param key {@link Object} 查询的键
+     * @return 对应的值，键不存在时返回 null
+     */
+    @SuppressWarnings("unchecked")
     public <T> T getAs(Object key) {
         return (T) get(key);
     }
@@ -389,36 +416,55 @@ public class KV<K, V> extends LinkedHashMap<K, V> {
     }
 
     /**
-     * key 存在，并且 value 为 true，则返回 true
+     * 判断指定键的值是否为布尔真。
+     *
+     * @param key {@link Object} 查询的键
+     * @return {@link Boolean} 仅当值为布尔真时返回 true
      */
     public boolean isTrue(Object key) {
-        Object value = get(key);
-        return (value instanceof Boolean && ((Boolean) value));
+        return Boolean.TRUE.equals(get(key));
     }
 
     /**
-     * key 存在，并且 value 为 false，则返回 true
+     * 判断指定键的值是否为布尔假。
+     *
+     * @param key {@link Object} 查询的键
+     * @return {@link Boolean} 仅当值为布尔假时返回 true
      */
     public boolean isFalse(Object key) {
-        Object value = get(key);
-        return (value instanceof Boolean && (!((Boolean) value)));
+        return Boolean.FALSE.equals(get(key));
     }
 
+    /**
+     * 按键的插入顺序序列化为 JSON。
+     *
+     * @return {@link String} 紧凑的 JSON 文本
+     */
     public String toJson() {
-        return new Gson().toJson(this);
+        return GSON.toJson(this);
     }
 
+    /**
+     * 将有序参数格式化为多行 JSON。
+     *
+     * @return {@link String} 带缩进的 JSON 文本
+     */
     public String toPrettyJson() {
-        return new GsonBuilder().setPrettyPrinting().create().toJson(this);
+        return PRETTY_GSON.toJson(this);
     }
 
-    public boolean equals(Object KV) {
-        return KV instanceof KV && super.equals(KV);
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof KV<?, ?> && super.equals(other);
     }
 
-
+    /**
+     * 读取基本类型在当前配置中的默认值。
+     *
+     * @param type {@link PsiType} 待查询的字段类型
+     * @return {@link Object} 对应的默认值，非基本类型返回 null
+     */
     public static Object getPrimitiveDefaultValue(PsiType type) {
-        if (!(type instanceof PsiPrimitiveType)) return null;
-        return normalTypes.get(type.getCanonicalText());
+        return type instanceof PsiPrimitiveType ? normalTypes.get(type.getCanonicalText()) : null;
     }
 }
