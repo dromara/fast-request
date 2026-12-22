@@ -159,11 +159,11 @@ if(StringUtils.isNotBlank(debug)){
 
 ## Scope and order
 
-**Scope**: `Project-level` and `Single API level`，`Project-level` needs to click [<ColorIcon icon="quanjucanshu" /> Project-level config](./features/projectValueConfig.md).
+**Scope**: `Project-level` and `Single API level`, `Project-level` needs to click [<ColorIcon icon="quanjucanshu" /> Project-level config](./features/projectValueConfig.md).
 
 `Project-level` will effort all APIs in the project, and `Single API level` only affects one API.
 
-Execute order：`Project-level`->`Single API level`
+Execute order:`Project-level`->`Single API level`
 
 ![scriptScope](/img/script_en.png)
 
