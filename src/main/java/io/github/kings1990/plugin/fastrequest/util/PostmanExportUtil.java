@@ -41,7 +41,8 @@ public class PostmanExportUtil {
         List<DataMapping> merged = new ArrayList<>(headers);
         for (DataMapping global : globalHeaders) {
             if (headers.stream().noneMatch(
-                    header -> header.getType().equals(global.getType()))) {
+                    header -> header.getEnabled()
+                            && header.getType().equalsIgnoreCase(global.getType()))) {
                 merged.add(global);
             }
         }

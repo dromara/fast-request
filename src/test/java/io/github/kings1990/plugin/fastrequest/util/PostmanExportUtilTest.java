@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -92,5 +93,34 @@ class PostmanExportUtilTest {
         assertEquals(3, vars.size());
         assertEquals("local", vars.get(1).getValue());
         assertEquals("extra", vars.get(2).getValue());
+    }
+
+    @Test
+    void enabledLocalHeaderOverridesGlobalHeaderIgnoringCase() {
+        PostmanCollection collection = PostmanExportUtil.getPostmanCollection(
+                List.of(new DataMapping("authorization", "local")),
+                List.of(new DataMapping("Authorization", "global")),
+                request, "test");
+        assertEquals(1, collection.getItem().get(0).getRequest().getHeader().size());
+        PostmanCollection.Variable variable = collection.getVariable().stream()
+                .filter(item -> "authorization".equals(item.getKey()))
+                .findFirst().orElseThrow();
+        assertEquals("local", variable.getValue());
+    }
+
+    @Test
+    void disabledLocalHeaderDoesNotSuppressEnabledGlobalHeader() {
+        PostmanCollection collection = PostmanExportUtil.getPostmanCollection(
+                List.of(new DataMapping("authorization", "local", false)),
+                List.of(new DataMapping("Authorization", "global")),
+                request, "test");
+        List<PostmanCollection.Header> headers = collection.getItem().get(0).getRequest().getHeader();
+        assertEquals(2, headers.size());
+        assertEquals("Authorization", headers.get(1).getKey());
+        assertFalse(headers.get(1).getDisabled());
+        PostmanCollection.Variable variable = collection.getVariable().stream()
+                .filter(item -> "Authorization".equals(item.getKey()))
+                .findFirst().orElseThrow();
+        assertEquals("global", variable.getValue());
     }
 }

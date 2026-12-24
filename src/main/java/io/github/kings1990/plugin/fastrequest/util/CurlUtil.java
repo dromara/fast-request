@@ -3,10 +3,10 @@ package io.github.kings1990.plugin.fastrequest.util;
 import io.github.kings1990.plugin.fastrequest.model.DataMapping;
 import io.github.kings1990.plugin.fastrequest.model.ParamKeyValue;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 public class CurlUtil {
@@ -14,7 +14,7 @@ public class CurlUtil {
                                String json, List<ParamKeyValue> form, List<ParamKeyValue> multipart) {
         StringJoiner command = new StringJoiner(" \\\n");
         command.add("curl -X " + quote(method) + " " + quote(url));
-        Set<String> names = new HashSet<>();
+        Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         Stream.concat(headers.stream(), globalHeaders.stream()).filter(DataMapping::getEnabled).forEach(header -> {
             if (names.add(header.getType())) {
                 command.add("-H " + quote(header.getType() + ": " + header.getValue()));
