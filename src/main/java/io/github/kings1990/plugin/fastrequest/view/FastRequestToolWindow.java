@@ -656,9 +656,11 @@ public class FastRequestToolWindow extends SimpleToolWindowPanel {
             List<DataMapping> globalHeaderList = config.getGlobalHeaderList();
             globalHeaderList = globalHeaderList == null ? new ArrayList<>() : globalHeaderList;
             Map<String, List<String>> globalHeaderMap = globalHeaderList.stream().filter(DataMapping::getEnabled).collect(Collectors.toMap(DataMapping::getType, p -> Lists.newArrayList(p.getValue()), (existing, replacement) -> existing));
-            Map<String, List<String>> headerMap = headerParamsKeyValueList.stream().filter(DataMapping::getEnabled).collect(Collectors.toMap(DataMapping::getType, p -> Lists.newArrayList(p.getValue()), (existing, replacement) -> existing));
-            globalHeaderMap.putAll(headerMap);
-            request.header(globalHeaderMap);
+            Map<String, List<String>> localHeaderMap = headerParamsKeyValueList.stream().filter(DataMapping::getEnabled).collect(Collectors.toMap(DataMapping::getType, p -> Lists.newArrayList(p.getValue()), (existing, replacement) -> existing));
+            Map<String, List<String>> headerMap = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            headerMap.putAll(globalHeaderMap);
+            headerMap.putAll(localHeaderMap);
+            request.header(headerMap);
             Map<String, Object> multipartFormParam = multipartKeyValueList.stream().filter(ParamKeyValue::getEnabled)
                     .collect(HashMap::new, (m, v) -> {
                         Object value = v.getValue();

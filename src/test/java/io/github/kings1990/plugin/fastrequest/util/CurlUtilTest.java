@@ -39,6 +39,18 @@ class CurlUtilTest {
     }
 
     @Test
+    void enabledLocalHeaderOverridesGlobalHeaderIgnoringCase() {
+        String curl = CurlUtil.build("GET", "https://example.com",
+                List.of(new DataMapping("authorization", "local")),
+                List.of(new DataMapping("Authorization", "global"),
+                        new DataMapping("X-Extra", "extra")),
+                "", List.of(), List.of());
+        assertTrue(curl.contains("-H 'authorization: local'"));
+        assertTrue(curl.contains("-H 'X-Extra: extra'"));
+        assertFalse(curl.contains("Authorization: global"));
+    }
+
+    @Test
     void jsonDoesNotIncludeInactiveFileOrFormData() {
         String curl = CurlUtil.build("POST", "https://example.com", List.of(), List.of(), "{}",
                 List.of(new ParamKeyValue("name", "Ada")), List.of(file));
